@@ -8,7 +8,7 @@ This file is written to stand alone. The next session may run on a different Cla
 
 - **Built and tested:** version 0.5.0, one page with two modes, Classic and Drop, and a mode picker. All tests are green: 33 unit tests and browser tests for both modes on desktop and phone.
 - **Published:** 0.5.0 is the artifact's latest version. The public link stays on 0.4.0 until Mark presses "Update to latest version". See "Release state" below.
-- **Drop mode mock:** a separate private artifact, still live. Leave it until Mark says to retire it.
+- **Drop mode mock:** retired on 10 December 2026, with Mark's go-ahead. The private mock artifact and the `drop-mode-mock` branch were both deleted.
 - **Not started:** Director mode (Claude reacts to the player), social sharing, geometric mode, 3D mode, the artifact index idea, the demo video.
 - **Waiting on:** feedback from beta testers (link sent 10 December), and Mark playing 0.5.0.
 
@@ -46,8 +46,7 @@ This file is written to stand alone. The next session may run on a different Cla
 3. The game artifact is public. Call `get_artifact` for the current version id, and publish with `shared_live: "public"` and `artifact_title: "Gr8 Grid"`. Do not reuse ids from this file.
 4. A republish leaves the public link on the old version. Tell Mark. He presses "Update to latest version" in the Share menu himself, after playing the new build.
 5. The Share menu is only reachable through Mark's Chrome.
-6. The Drop mode mock is a separate private artifact. Ask Mark before retiring it.
-7. Ask Mark questions in plain words, one at a time. He decides; you propose.
+6. Ask Mark questions in plain words, one at a time. He decides; you propose.
 
 ## Where everything lives
 
@@ -60,8 +59,6 @@ This file is written to stand alone. The next session may run on a different Cla
 | Classic source | `main`: `src/core` (rules, solver, generator, game), `src/ui/app.js` |
 | Drop source | `main`: `src/core/drop.js` (rules), `src/ui/drop.js` (page) |
 | Built file | `docs/index.html` on `main`, the exact file that is published |
-| Drop mode mock (old) | branch `drop-mode-mock`: `src/proto/drop.js`, `src/proto/drop.html`, built to `docs/drop-mock.html`. Superseded by 0.5.0; do not merge |
-| Drop mode mock, playable | https://claude.ai/artifact/LxjzbLbvgwJkV2aXY5NAiB (private to Mark, titled "Gr8 Grid Drop mode mock", slug `a1a60988-fd4c-4660-8162-58027699da80`, published 10 December from commit `c1a17ff`) |
 | To-do list | `TODO.md` |
 | Launch copy | `LAUNCH.md` |
 | Delivery findings | README, "Distribution" section |
@@ -111,7 +108,6 @@ npm run test:all                  # build, 33 unit tests, browser tests for both
 
 ## Open questions for Mark
 
-- Retire the Drop mode mock artifact and the `drop-mode-mock` branch now that 0.5.0 is out?
 - In Drop, an upright four-long bar against the right wall cannot turn until it is moved one column left. This is how the mock works. Allow a bigger nudge?
 - Should a swap come back for two lines at once, not three?
 - Swap the profile tile picture for a mid-game board?
@@ -121,13 +117,11 @@ npm run test:all                  # build, 33 unit tests, browser tests for both
 ## Suggested next steps, in order
 
 1. Collect and triage beta tester feedback, for both modes.
-2. Retire the Drop mode mock, with Mark's go-ahead.
-3. Build Director mode one level at a time behind a mocked `sample` function, then test live in Mark's Chrome and on his free account.
-4. Social: a copyable result and a challenge code, for both modes.
+2. Build Director mode one level at a time behind a mocked `sample` function, then test live in Mark's Chrome and on his free account.
+3. Social: a copyable result and a challenge code, for both modes.
 
 ## Things that will trip you up
 
-- **`drop-mode-mock` is behind `main` and superseded.** Drop now lives on `main`. Never merge the branch; it would bring back the two-page build and the old page.
 - **Drop's well size is set in CSS** from the screen height. If anything is added above or below the well, raise `--chrome` in `styles.css` and rerun the phone checks in `drop.e2e.mjs`.
 - **Taps after a drag.** In the emulated phone, a quick tap straight after a drag often produced no click. Buttons use the `onTap` helper in `src/ui/dom.js`, which acts on pointer release. Use it for any new button.
 - **The Share menu is only reachable through Mark's Chrome.** The artifact tools cannot change sharing, and the cloud browser cannot open claude.ai.
@@ -146,7 +140,6 @@ npm run test:all                  # build, 33 unit tests, browser tests for both
 ## If a different model picks this up
 
 - Mark may build the next session with Claude Opus 5.5. Nothing in the repo depends on which model does the work: plain JavaScript, a standard npm build, and tests that say whether a change is safe.
-- The Drop mode mock artifact is a second, separate artifact. Drop is now in the game, so do not change the mock. Retire it with Mark's go-ahead.
 - Start by running `npm run test:all` to confirm the build is green before changing anything.
 - Read the "Decisions Mark has made" list before proposing design changes; those are settled.
 - Before the first publish of a session, read the artifact tool's own guide and call `get_artifact` for the current version id. Do not reuse ids from this file.

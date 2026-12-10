@@ -11,7 +11,7 @@ Updated 10 December 2026, after the 0.5.0 build.
 - Mobile-first redesign of Classic: slim top bar, one-line score strip, full-width board, pieces in thumb reach, everything else behind a Menu.
 - Tests: 16 unit tests and a Playwright end-to-end test that fails if Classic ever requests or calls Claude.
 - Single-file build to `docs/index.html`.
-- Drop mode mock on the `drop-mode-mock` branch: falling numbered blocks, turn and swap, 8, 12 or 16 rows, landing guide with a toggle, "needs" readout, near-miss bonus, numbers dealt to suit open rows, magic-line celebration.
+- Drop mode mock (since retired): falling numbered blocks, turn and swap, 8, 12 or 16 rows, landing guide with a toggle, "needs" readout, near-miss bonus, numbers dealt to suit open rows, magic-line celebration.
 - 0.5.0: Drop mode merged into the game beside Classic, with a mode picker on the start card and in the Menu. Rules in `src/core/drop.js` with 16 unit tests. Drop daily board (always 12 rows). Separate Drop best for each well height and for the daily. Tall wells shrink the blocks to fit a phone screen. Browser tests for Drop on desktop and phone, and the zero-Claude-calls check covers both modes.
 - 0.5.0: Classic ghost explained on the start card, and a ghost board panel opened by tapping Ghost under the score. It shows the ghost's board one round behind.
 
@@ -40,8 +40,7 @@ Updated 10 December 2026, after the 0.5.0 build.
 - [x] Separate best score for Drop mode, one per well height, plus the daily.
 - [x] Daily board for Drop (12 rows).
 - [ ] Mark to play 0.5.0, then press "Update to latest version" in the Share menu.
-- [ ] Retire the Drop mode mock artifact, with Mark's go-ahead.
-- [ ] Delete the `drop-mode-mock` branch once the mock artifact is retired, with Mark's go-ahead.
+- [x] Drop mode mock artifact and `drop-mode-mock` branch retired (10 December).
 - [ ] Ask Mark: an upright four-long bar against the right wall cannot turn until moved one column left (as in the mock). Allow a three-column nudge?
 - [ ] Optional, later: a second, smaller well where the solver plays the same pieces as a rival (Mark kept the ghost out of 0.5.0).
 
