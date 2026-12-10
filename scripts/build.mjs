@@ -21,6 +21,8 @@ const fontCss = FONTS.map(([family, weight, file]) => {
   return `@font-face{font-family:"${family}";font-style:normal;font-weight:${weight};font-display:swap;src:url(data:font/woff2;base64,${b64}) format("woff2")}`;
 }).join('\n');
 
+const version = JSON.parse(read('package.json')).version;
+
 const bundle = await build({
   entryPoints: [resolve(root, 'src/ui/app.js')],
   bundle: true,
@@ -29,6 +31,8 @@ const bundle = await build({
   minify: false,
   write: false,
   legalComments: 'none',
+  // The version shown on the start card and in the Menu comes from package.json.
+  define: { __VERSION__: JSON.stringify(version) },
 });
 const js = bundle.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 

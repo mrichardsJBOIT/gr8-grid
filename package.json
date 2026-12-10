@@ -1,6 +1,6 @@
 {
   "name": "gr8-grid",
-  "version": "0.1.0",
+  "version": "0.4.0",
   "description": "Gr8 Grid: an open-source block puzzle by TR Solutions",
   "scripts": {
     "build": "node scripts/build.mjs",

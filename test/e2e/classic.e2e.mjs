@@ -50,6 +50,7 @@ const geometry = (page, m) => page.evaluate(({ i, r, c }) => {
 async function desktop(browser) {
   const { context, page, errors } = await open(browser, { viewport: { width: 1280, height: 800 } });
   assert.equal(await page.locator('#overlay').isVisible(), true, 'start card shows');
+  assert.match(await page.locator('#version').textContent(), /^Version \d+\.\d+\.\d+$/, 'start card shows the version');
   await page.screenshot({ path: resolve(shots, 'desktop-start.png') });
   await page.getByRole('button', { name: 'Play', exact: true }).click();
   assert.equal(await page.locator('#overlay').isVisible(), false);

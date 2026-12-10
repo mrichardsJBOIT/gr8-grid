@@ -188,6 +188,7 @@ kbd { font-family: var(--mono); font-size: 11.5px; min-width: 24px; text-align: 
 .card h2 span { color: var(--accent); }
 .card p { font-size: 14.5px; }
 .card .sub { color: var(--muted); font-size: 13.5px; }
+.card .version { font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
 .card .sheet-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .card .sheet-actions .pill { text-align: center; }
 .card .links { font-family: var(--mono); font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 14px; }

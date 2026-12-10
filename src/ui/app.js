@@ -621,7 +621,9 @@ function showStart() {
     button('Today’s daily', 'big', () => { newGame(true); closeCard(); }),
   );
   const note = el('p', 'sub', 'Classic mode. Free, with no Claude calls. Director mode, where Claude reacts to how you play, is being built.');
-  openCard([h, sub, actions, note], true);
+  const ver = el('p', 'version', 'Version ' + __VERSION__);
+  ver.id = 'version';
+  openCard([h, sub, actions, note, ver], true);
 }
 
 function toggle(label, on, onChange) {
@@ -663,6 +665,7 @@ function showMenu() {
     row('Round', String(g.round)),
     row('Lines cleared', String(g.me.lines)),
     row('Best', fmt(Math.max(savedBest(), g.me.score))),
+    row('Version', __VERSION__),
   );
   const links = el('p', 'links');
   const a1 = el('a', '', 'Built by TR Solutions');
