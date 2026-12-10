@@ -1,0 +1,59 @@
+# Gr8 Grid to-do list
+
+Updated 10 December 2026.
+
+## Done
+
+- Repo created, MIT licence, README and CONTRIBUTING.
+- Classic mode: rules, scoring, fair deals, solver hint, ghost score, daily seed, light and dark themes, touch, mouse and keyboard.
+- Tests: 11 unit tests and a Playwright end-to-end test that fails if Classic ever requests or calls Claude.
+- Single-file build to `docs/index.html`.
+- Drop mode mock on the `drop-mode-mock` branch: falling numbered blocks, turn and swap, 8, 12 or 16 rows, landing guide with a toggle, "needs" readout, near-miss bonus, numbers dealt to suit open rows, magic-line celebration.
+
+## Before the first publish
+
+- [ ] Mark to play Classic on a real phone and in his own Chrome; fix what he finds.
+- [ ] Decide: publish Classic alone first, or wait for Drop and Director.
+- [ ] Publish `docs/index.html` as a private Claude artifact titled "Gr8 Grid".
+- [ ] Switch on GitHub Pages for `docs/` on `main`.
+- [ ] Write the Explore listing: title, description under 280 characters, three alternatives.
+- [ ] Write the launch post.
+- [ ] Mark to make the artifact public and add it to his profile from the Share menu.
+
+## Drop mode (second mode, the competitive one)
+
+- [ ] Mark to approve the mock, or list changes.
+- [ ] Build it into the game as a second mode beside Classic, with a mode picker.
+- [ ] Move its rules out of the mock into `src/core` with unit tests.
+- [ ] Add it to the end-to-end test, including the zero-Claude-calls check.
+- [ ] Separate best score for Drop mode.
+- [ ] Optional: a second, smaller well where the solver plays the same pieces as a rival.
+
+## Director mode (uses the player's own Claude plan)
+
+- [ ] Level 1, Quick: commentary and a short post-game review. Cap 12 calls a game.
+- [ ] Level 2, Balanced: adaptive piece director with a visible note, coach explanations, dares. Cap 20.
+- [ ] Level 3, Deep: style profile, generated challenges, deep review with the ghost comparison. Cap 24.
+- [ ] Build each level behind a mocked `sample` function first, then test live in Mark's Chrome.
+- [ ] Disclosure before the first call, running call counter, drop to Classic on any failure.
+- [ ] "How the AI works" panel: modes, levels, caps, and exactly what is sent.
+- [ ] Declare the `sample` capability on the artifact.
+- [ ] Test live Claude with an account outside Mark's organisation before promoting it.
+- [ ] In Drop mode, let the director set the target number.
+
+## Social
+
+- [ ] Copyable result after a game, for pasting to friends.
+- [ ] Challenge code: a friend plays the same seed and tries to beat the score.
+- [ ] Daily board result that can be shared.
+- [ ] Later, and outside the current brief: leaderboards or live head-to-head. These need a database or live-room capability, which the brief ruled out along with personal data.
+
+## Experimental modes (each mocked first)
+
+- [ ] Geometric mode: shapes with spikes and sockets on a hex or triangle grid, in the spirit of molecules docking.
+- [ ] 3D mode: a cube the player can turn, in the spirit of a Rubik's cube.
+
+## Small fixes
+
+- [ ] Classic: let the start card be closed without starting, as the Drop mock now allows.
+- [ ] Classic: review the tint of the placement preview against placed blocks.
