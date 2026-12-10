@@ -12,6 +12,54 @@ This file is written to stand alone. The next session may run on a different Cla
 - **Not started:** Director mode (Claude reacts to the player), social sharing, geometric mode, 3D mode, the artifact index idea, the demo video.
 - **Waiting on:** feedback from beta testers. Mark sent them the link on 10 December.
 
+## Next session: merge Drop mode into the game (0.5.0)
+
+Added 10 December 2026, evening. Mark has approved Drop mode as it stands in the mock and wants it merged. The build happens in Claude Code on the desktop app, which can publish to the artifact.
+
+### Goal
+
+One artifact offers both Classic and Drop, with a mode picker.
+
+- Classic stays the default and plays exactly as it does in 0.4.0.
+- Drop mode keeps everything in the mock: falling numbered blocks, turn and swap, magic number 40 with the near-miss bonus, row readout, well of 8, 12 or 16 rows, landing guide with its toggle, celebration, closable start card.
+- A mode picker on the start card and in the Menu.
+- A separate best score for each mode.
+- Drop mode gets the same mobile-first look as Classic, and the version marker.
+- Version 0.5.0.
+
+### Mark's watch-outs
+
+1. `drop-mode-mock` is behind `main`. Port the mock onto `main`; do not merge the branch. Expect conflicts in `scripts/build.mjs` (the mock builds two pages) and in the page markup.
+2. The mock's page uses the old four-tile stats row. Rebuild Drop on the current layout.
+3. Taps straight after a drag can produce no click on a phone. Use the `onTap` helper in `src/ui/app.js` for every new button.
+4. Hard rules still apply: no network calls, no personal data, storage wrapped in try/catch, no alert/confirm/prompt, one self-contained file, and never wait on Claude to accept a move.
+5. Do not change the settled decisions above without asking Mark.
+6. The game artifact is public. Call `get_artifact` for the current version id, and publish with `shared_live: "public"` and `artifact_title: "Gr8 Grid"`. Do not reuse ids from this file.
+7. A republish leaves the public link on the old version. Tell Mark when that happens. Mark presses "Update to latest version" in the Share menu himself, after he has played the merged game.
+8. The Share menu is only reachable through Mark's Chrome.
+9. The Drop mode mock is a separate private artifact. Leave it alone until the merged game is live, then ask Mark before retiring it.
+10. Ask Mark questions in plain words, one at a time. He decides; you propose.
+
+### Plan (about 5 hours)
+
+1. **Drop rules into `src/core/drop.js`** (about 1 hour). Port the mock's rules unchanged: target 40, near-miss bonuses 150, 75, 40, 20, turn and swap, wells of 8, 12 and 16, numbers dealt to suit open rows, speed-up every 4 lines, scoring, game over. Use the seeded `rng.js` instead of `Math.random`. No DOM in core. Unit tests: turning (including at the walls), swapping, row clears, bonus at each distance from 40, the "needs" readout, dealt numbers within 1 to 9 and aimed at open rows, each well height, speed-up, game over.
+2. **One page, two modes** (2 to 2.5 hours). A mode switch in `src/ui/app.js`; Classic's path unchanged, Drop gets its own renderer on the current layout (top bar, one-line score strip, full-width board, controls in thumb reach). Mode picker on the start card and in the Menu; Drop's options (well height, landing guide) show only for Drop. Every new button uses `onTap`. Port the landing guide, celebration, closable start card and sound as they are. Version marker in both modes. Separate best scores.
+3. **One build, one file** (15 minutes). `build.mjs` builds only `docs/index.html`. `src/proto` is not brought over.
+4. **Browser tests** (about 1 hour). Drop on desktop (keyboard) and phone size (touch): starts, a piece falls, turns, swaps, guide toggle, a row clears, game over, best score stored apart from Classic's. All existing Classic checks pass unchanged. The zero-Claude-calls check covers both modes.
+5. **Release** (30 minutes). Bump to 0.5.0, run `npm run test:all`, update README, TODO and this file, push to `main`, publish to the game artifact. Then tell Mark the public link is still on 0.4.0.
+
+Main risk: fitting the 12 and 16 row wells on a phone without scrolling. Proposed answer: size the cells to the screen height, and show Mark screenshots before release.
+
+### Proposed decisions, waiting for Mark's confirmation
+
+Confirm these with Mark before building on them.
+
+1. The game always opens on Classic.
+2. Drop has no swaps-as-lives, no ghost and no daily board, as in the mock.
+3. Switching mode mid-game ends that game.
+4. Classic keeps its current best-score storage key, so testers keep their best. Drop gets a new key.
+5. Tall wells shrink the cells to fit the phone screen.
+
 ## Where everything lives
 
 | Thing | Location |
@@ -115,4 +163,4 @@ npm run test:all                  # build, 16 unit tests, browser tests
 
 ## Opening line for the next session
 
-"Continue Gr8 Grid. Read HANDOVER.md and TODO.md in github.com/mrichardsJBOIT/gr8-grid, tell me where things stand in five lines, then ask me for the tester feedback and my verdict on the Drop mode mock."
+"Continue Gr8 Grid in github.com/mrichardsJBOIT/gr8-grid. Read HANDOVER.md, especially "Next session: merge Drop mode into the game (0.5.0)", then TODO.md and README.md. Run npm install and npm run test:all and confirm it is green. Tell me where things stand in five lines, confirm the five proposed decisions with me one at a time, and wait for my go-ahead before writing code."
