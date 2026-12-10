@@ -17,10 +17,11 @@ Updated 10 December 2026.
 
 - [x] Explore listing and launch post written (see LAUNCH.md).
 - [x] Artifact shared with anyone who has the link.
-- [x] "Show on profile" switched on for @gr8fuldev. The listing is pending review.
-- [ ] Confirm the listing appears on the profile once the review finishes.
+- [x] "Show on profile" switched on for @gr8fuldev. The listing has cleared review.
+- [x] Listing confirmed on the profile from a second, free account (10 December).
 - After each republish, press "Update to latest version" in the Share menu. Tested 10 December: the update reached a free account in about two minutes.
 - Delivery route, tested with a free account: a tester opens the link once and signs in, and the game then appears in their Claude app as shared with them. A free account is enough.
+- [x] Link sent to beta testers.
 - [ ] Beta testers: collect what they report.
 - [ ] Switch on GitHub Pages for `docs/` on `main`.
 - [ ] Record a short demo video of a game, once the look is settled.
