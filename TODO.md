@@ -13,15 +13,19 @@ Updated 10 December 2026.
 - Single-file build to `docs/index.html`.
 - Drop mode mock on the `drop-mode-mock` branch: falling numbered blocks, turn and swap, 8, 12 or 16 rows, landing guide with a toggle, "needs" readout, near-miss bonus, numbers dealt to suit open rows, magic-line celebration.
 
-## Before going public
+## Public release
 
-- [ ] Mark to play Classic on a real phone and in his own Chrome; fix what he finds.
+- [x] Explore listing and launch post written (see LAUNCH.md).
+- [x] Artifact shared with anyone who has the link.
+- [x] "Show on profile" switched on for @gr8fuldev. The listing is pending review.
+- [ ] Confirm the listing appears on the profile once the review finishes.
+- [ ] After each republish, check the public link serves the latest version.
+- [ ] Beta testers: collect what they report.
 - [ ] Switch on GitHub Pages for `docs/` on `main`.
-- [ ] Write the Explore listing: title, description under 280 characters, three alternatives.
-- [ ] Write the launch post.
 - [ ] Record a short demo video of a game, once the look is settled.
 - [ ] Decide whether a swap should come back for two lines at once, not three.
-- [ ] Mark to make the artifact public and add it to his profile from the Share menu.
+- [ ] Idea: a bonus for clearing a line that is all one colour.
+- [ ] Post the launch post.
 
 ## Drop mode (second mode, the competitive one)
 
