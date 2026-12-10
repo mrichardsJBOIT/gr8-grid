@@ -4,9 +4,13 @@ An open-source block puzzle by [TR Solutions](https://trsolutions.dev/). The 8 i
 
 ![Gr8 Grid in play](docs/screenshot.png)
 
-**Status:** Version 0.4.0 is live. Classic mode is built and tested. Director mode, where Claude reacts to how you play, is in progress. Sections below marked *planned* describe the agreed design, not shipped code.
+**Status:** Version 0.5.0 has two modes, Classic and Drop, both built and tested. Director mode, where Claude reacts to how you play, is in progress. Sections below marked *planned* describe the agreed design, not shipped code.
 
 ## How to play
+
+The game opens on Classic. Pick Drop on the start card or in the Menu. Switching mode ends the game in progress; its score still counts towards that mode's best.
+
+### Classic
 
 - Each round offers three pieces. Drag them onto the board. Pieces do not rotate.
 - A full row or column clears.
@@ -19,21 +23,41 @@ An open-source block puzzle by [TR Solutions](https://trsolutions.dev/). The 8 i
 
 **Fair deals.** A local solver checks every set before it is dealt: all three pieces can be placed in some order on your board. If you get stuck, it came from a placement, not from the deal.
 
-**Ghost.** The same solver plays your pieces on its own hidden board. Its score is the number to beat. It skips a piece that does not fit its board, and it has no swaps.
+**Ghost.** The same solver plays your pieces on its own hidden board. Its score is the number to beat. It skips a piece that does not fit its board, and it has no swaps. Tap Ghost under your score to see its board as it stood at the end of the last round, so it never shows how it played the pieces in front of you.
 
 **Daily.** The daily game uses the date as its seed, so everyone starts from the same pieces. Later sets can differ, because each set is checked against your own board.
+
+### Drop
+
+- Numbered blocks, 1 to 9, fall down a well 8 wide and 8, 12 or 16 rows tall. Steer them, turn them, and swap the falling piece for the next one, once per piece.
+- A full row clears. A row that clears on exactly 40 is a magic line.
+- Beside each row is what it still needs: "9 in 2" means nine more across two empty cells. A dash means the row can no longer reach 40. When the falling piece would finish a row, it shows the total it would land on.
+- The numbers on new pieces are dealt to suit your open rows. The pieces fall faster every four lines.
+- The game ends when a new piece has no room. There are no lives and no ghost.
+- The landing guide, faint snow down the fall path and a highlight where the piece touches down, can be switched off in the Menu or with `G`.
+- Keyboard: arrows steer, `Up` turns, `Down` steps down, `Space` drops, `S` swaps, `G` switches the guide, `P` pauses.
+- Touch: drag across the well to steer, flick down to drop, tap to turn, or use the buttons under the well.
+
+**Scoring.** One point per block. Clearing `n` rows at once scores `10 x n x n`. A magic line adds 150. A row that clears one, two or three away from 40 adds 75, 40 or 20.
+
+**Best scores.** Drop keeps a best for each well height, and one for today's daily. Classic's best is kept apart and is unchanged from 0.4.0.
+
+**Daily.** The daily well is always 12 rows and uses the date as its seed, so everyone starts from the same pieces. Later pieces can differ, because numbers are dealt to suit each player's rows.
+
+**Fitting the screen.** Taller wells use smaller blocks, so the whole well, the score and the buttons fit one phone screen without scrolling.
 
 ## Modes
 
 | Mode | Cost | What runs |
 |---|---|---|
 | Classic (default) | Free. No Claude calls, nothing sent anywhere. | Seeded generator, rule-based difficulty curve, local solver for hints, fairness and the ghost. |
+| Drop | Free. No Claude calls, nothing sent anywhere. | Seeded generator; numbers dealt to suit open rows; speed rises every four lines. |
 | Director (*planned*) | Uses the player's own Claude plan. | Claude chooses the character of upcoming piece sets and says why. Three levels: Quick, Balanced, Deep, capped at 12, 20 and 24 calls per game. |
 
 ### How the AI director works (*planned*)
 
 - The game loop is plain JavaScript and never waits on Claude to accept a move.
-- Claude is reached only through `window.claude.use("sample")`, which runs on the viewer's own Claude account and may be unavailable. Opened directly or on GitHub Pages, only Classic is offered.
+- Claude is reached only through `window.claude.use("sample")`, which runs on the viewer's own Claude account and may be unavailable. Opened directly or on GitHub Pages, only Classic and Drop are offered.
 - Calls run between rounds. Claude returns a small JSON decision through a tool call. Code validates it (the pieces exist, the set fits, difficulty is within limits) and falls back to the seeded generator if the answer is late, invalid or refused.
 - A failed, refused or rate-limited call drops the game to Classic rules for the rest of that game, and says so on screen.
 - No free text from the player is ever sent.
@@ -86,8 +110,8 @@ Not tested: the Claude desktop app, and whether someone with no Claude account a
 ```sh
 npm install
 npm run build      # writes docs/index.html, one self-contained file
-npm test           # unit tests for rules, generator and solver
-npm run test:e2e   # Playwright: mouse, keyboard, touch, zero Claude calls
+npm test           # unit tests for both modes' rules, generator and solver
+npm run test:e2e   # Playwright, both modes: mouse, keyboard, touch, phone fit, zero Claude calls
 ```
 
 `docs/index.html` has all markup, styles, script and fonts inlined. It loads nothing else and makes no network calls. Open it directly, or serve `docs/` with GitHub Pages.
@@ -96,7 +120,7 @@ npm run test:e2e   # Playwright: mouse, keyboard, touch, zero Claude calls
 
 1. Run `npm run build`.
 2. In a Claude session, publish `docs/index.html` as an artifact titled "Gr8 Grid".
-3. Declare only the `sample` capability (needed for Director mode; Classic needs none).
+3. Declare only the `sample` capability (needed for Director mode; Classic and Drop need none).
 4. The artifact starts private. Sharing it, adding it to a profile and updating the public version happen in the artifact's Share menu.
 
 ## Source layout
@@ -108,9 +132,10 @@ npm run test:e2e   # Playwright: mouse, keyboard, touch, zero Claude calls
 | `src/core/rng.js` | Seeded random numbers |
 | `src/core/generator.js` | Piece generator, difficulty curve, fairness guarantee |
 | `src/core/solver.js` | Board evaluation, full-placement search, beam-search planner |
-| `src/core/game.js` | Game state, scoring, game over, ghost |
+| `src/core/game.js` | Classic game state, scoring, game over, ghost |
+| `src/core/drop.js` | Drop mode rules: well, falling pieces, turn and swap, dealt numbers, readout, scoring, speed |
 | `src/director/` | Director mode (*planned*) |
-| `src/ui/` | Page template, styles, input, sound, storage |
+| `src/ui/` | Page template, styles, input, sound, storage. `app.js` runs Classic and the mode switch, `drop.js` runs Drop, `dom.js` holds the shared tap rule and cards |
 | `scripts/build.mjs` | Single-file build |
 | `test/` | Unit and end-to-end tests |
 

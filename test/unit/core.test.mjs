@@ -136,6 +136,39 @@ test('the ghost plays the same sets and keeps a score', () => {
   assert.ok(g.ghost.shown <= g.ghost.score);
 });
 
+test('the ghost board on show is one set behind, and catches up at game over', () => {
+  const g = new Game({ seed: 99 });
+  assert.equal(g.ghost.shown, 0, 'before any set is played, nothing is shown');
+  assert.deepEqual(g.ghost.shownRows, emptyRows(), 'the board on show starts empty');
+  assert.ok(g.ghost.rows.some(Boolean), 'the ghost has already played the first set');
+  let prevRows = g.ghost.rows.slice();
+  let prevScore = g.ghost.score;
+  let prevSkipped = g.ghost.skipped;
+  let guard = 0;
+  while (!g.over && guard++ < 400) {
+    const m = g.hint();
+    if (!m) { g.swap(g.tray.findIndex(Boolean)); continue; }
+    const res = g.place(m.i, m.r, m.c);
+    if (res.dealt && !g.over) {
+      assert.deepEqual(g.ghost.shownRows, prevRows, 'shows the board from before this set');
+      assert.equal(g.ghost.shown, prevScore);
+      assert.equal(g.ghost.shownSkipped, prevSkipped);
+      prevRows = g.ghost.rows.slice();
+      prevScore = g.ghost.score;
+      prevSkipped = g.ghost.skipped;
+    }
+    if (g.round > 40) break;
+  }
+  // Force the end: the board on show catches up with the ghost.
+  g.me.rows.fill(0xff);
+  g.swaps = 0;
+  g._refresh();
+  assert.equal(g.over, true);
+  assert.deepEqual(g.ghost.shownRows, g.ghost.rows);
+  assert.equal(g.ghost.shown, g.ghost.score);
+  assert.equal(g.ghost.shownSkipped, g.ghost.skipped);
+});
+
 test('bestPlan places a whole set on an empty board', () => {
   const plan = bestPlan(emptyRows(), piecesOf(['sq3', 'h5', 'c3a']));
   assert.ok(plan.complete);

@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-mode="classic">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gr8 Grid</title>
-<meta name="claude:search" content="Gr8 Grid is an open-source block puzzle by TR Solutions, played on an 8x8 board. Drag three offered pieces onto the grid, fill rows and columns to clear them, and chain clears for combos, in the style of block-blast and wood-block puzzle games. Three swaps per game work like lives. Navy board with orange, teal and gold blocks, light and dark themes, touch, mouse and keyboard play, with a solver ghost to beat and a daily seed.">
+<meta name="claude:search" content="Gr8 Grid is an open-source block puzzle by TR Solutions with two modes. Classic is played on an 8x8 board: drag three offered pieces onto the grid, fill rows and columns to clear them, and chain clears for combos, in the style of block-blast and wood-block puzzle games, with three swaps that work like lives and a solver ghost to beat. Drop mode is the competitive one: numbered blocks fall down a well 8, 12 or 16 rows tall; steer, turn and swap them, and score a magic line when a row adds up to exactly 40. Navy board with orange, teal and gold blocks, light and dark themes, touch, mouse and keyboard play, and a daily seed in both modes.">
 <style>
 /*__FONTS__*/
 /*__CSS__*/
@@ -18,18 +18,19 @@
       <p class="tag">An open-source block puzzle by TR Solutions</p>
     </div>
     <nav class="tools" aria-label="Game controls">
-      <button type="button" class="pill primary" id="btn-hint" title="Show the solver's best move (H)">Hint</button>
+      <button type="button" class="pill primary" id="btn-hint" data-only="classic" title="Show the solver's best move (H)">Hint</button>
+      <button type="button" class="pill primary" id="btn-pause" data-only="drop" title="Pause or resume (P)">Pause</button>
       <button type="button" class="pill" id="btn-menu" aria-haspopup="dialog">Menu</button>
     </nav>
   </header>
 
   <main class="stage">
-    <section class="play" id="play" aria-label="Game">
+    <section class="play" id="play" aria-label="Classic game" data-only="classic">
       <div class="hud">
         <div class="hud-score">
           <span class="lbl">Score</span>
           <span class="val" id="s-score">0</span>
-          <span class="hud-sub"><span>Best <b id="s-best">0</b></span><span title="The solver playing the same pieces on its own board">Ghost <b id="s-ghost">0</b></span></span>
+          <span class="hud-sub"><span>Best <b id="s-best">0</b></span><button type="button" class="ghostbtn" id="btn-ghost" title="The solver playing the same pieces on its own board. Tap to see it." aria-label="Ghost score. Show the ghost's board.">Ghost <b id="s-ghost">0</b></button></span>
         </div>
         <div class="hud-right">
           <span class="chip" id="s-streak" hidden>Streak</span>
@@ -46,7 +47,36 @@
       <p class="status" id="status" aria-live="polite">Drag a piece onto the board.</p>
     </section>
 
-    <aside class="side" aria-label="About this game">
+    <section class="play drop" id="play-drop" aria-label="Drop game" data-only="drop">
+      <div class="hud">
+        <div class="hud-score">
+          <span class="lbl">Score</span>
+          <span class="val" id="d-score">0</span>
+          <span class="hud-sub"><span>Best <b id="d-best">0</b></span><span>Target <b id="d-target">40</b></span></span>
+        </div>
+        <div class="hud-right">
+          <span class="chip magic-chip">Magic <b id="d-magic">0</b></span>
+          <span class="dmeta"><span id="d-well">8 rows</span><span>Speed <b id="d-speed">1</b></span></span>
+        </div>
+      </div>
+      <div class="well-wrap">
+        <div class="sums" id="d-sums" aria-hidden="true"></div>
+        <div class="board"><div class="grid" id="dboard" role="grid" aria-label="8 by 8 well"></div></div>
+      </div>
+      <div class="under">
+        <div class="pad">
+          <button type="button" class="pill" id="b-left" tabindex="-1">Left</button>
+          <button type="button" class="pill" id="b-turn" tabindex="-1">Turn</button>
+          <button type="button" class="pill" id="b-right" tabindex="-1">Right</button>
+          <button type="button" class="pill" id="b-swap" tabindex="-1">Swap</button>
+          <button type="button" class="pill primary wide2" id="b-drop" tabindex="-1">Drop</button>
+        </div>
+        <div class="next"><span class="lbl">Next</span><div id="d-next"></div></div>
+      </div>
+      <p class="status" id="d-status" aria-live="polite">Press Play to start.</p>
+    </section>
+
+    <aside class="side" aria-label="About this game" data-only="classic">
       <section class="panel">
         <h2>This game</h2>
         <dl class="facts">
@@ -66,6 +96,31 @@
           <li><kbd>S</kbd><span>swap the picked piece</span></li>
           <li><kbd>H</kbd><span>hint</span></li>
           <li><kbd>Esc</kbd><span>put it back</span></li>
+        </ul>
+      </section>
+    </aside>
+
+    <aside class="side" aria-label="About this Drop game" data-only="drop">
+      <section class="panel">
+        <h2>This game</h2>
+        <dl class="facts">
+          <div><dt>Mode</dt><dd id="df-mode">Drop</dd></div>
+          <div><dt>Well</dt><dd id="df-well" class="mono">8 × 8</dd></div>
+          <div><dt>Lines</dt><dd id="df-lines" class="mono">0</dd></div>
+          <div><dt>Speed</dt><dd id="df-speed" class="mono">1</dd></div>
+        </dl>
+        <p class="note">Drop makes no Claude calls. Beside each row is what it still needs to reach 40: “9 in 2” means nine more across two empty cells. A row that clears on exactly 40 is a magic line.</p>
+      </section>
+      <section class="panel">
+        <h2>Keys</h2>
+        <ul class="keys">
+          <li><kbd>&larr;</kbd><kbd>&rarr;</kbd><span>steer</span></li>
+          <li><kbd>&uarr;</kbd><span>turn</span></li>
+          <li><kbd>S</kbd><span>swap with next</span></li>
+          <li><kbd>&darr;</kbd><span>step down</span></li>
+          <li><kbd>Space</kbd><span>drop</span></li>
+          <li><kbd>G</kbd><span>landing guide on or off</span></li>
+          <li><kbd>P</kbd><span>pause</span></li>
         </ul>
       </section>
     </aside>

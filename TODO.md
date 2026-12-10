@@ -1,6 +1,6 @@
 # Gr8 Grid to-do list
 
-Updated 10 December 2026.
+Updated 10 December 2026, after the 0.5.0 build.
 
 ## Done
 
@@ -12,6 +12,8 @@ Updated 10 December 2026.
 - Tests: 16 unit tests and a Playwright end-to-end test that fails if Classic ever requests or calls Claude.
 - Single-file build to `docs/index.html`.
 - Drop mode mock on the `drop-mode-mock` branch: falling numbered blocks, turn and swap, 8, 12 or 16 rows, landing guide with a toggle, "needs" readout, near-miss bonus, numbers dealt to suit open rows, magic-line celebration.
+- 0.5.0: Drop mode merged into the game beside Classic, with a mode picker on the start card and in the Menu. Rules in `src/core/drop.js` with 16 unit tests. Drop daily board (always 12 rows). Separate Drop best for each well height and for the daily. Tall wells shrink the blocks to fit a phone screen. Browser tests for Drop on desktop and phone, and the zero-Claude-calls check covers both modes.
+- 0.5.0: Classic ghost explained on the start card, and a ghost board panel opened by tapping Ghost under the score. It shows the ghost's board one round behind.
 
 ## Public release
 
@@ -31,12 +33,17 @@ Updated 10 December 2026.
 
 ## Drop mode (second mode, the competitive one)
 
-- [ ] Mark to approve the mock, or list changes.
-- [ ] Build it into the game as a second mode beside Classic, with a mode picker.
-- [ ] Move its rules out of the mock into `src/core` with unit tests.
-- [ ] Add it to the end-to-end test, including the zero-Claude-calls check.
-- [ ] Separate best score for Drop mode.
-- [ ] Optional: a second, smaller well where the solver plays the same pieces as a rival.
+- [x] Mark approved the mock (10 December).
+- [x] Build it into the game as a second mode beside Classic, with a mode picker.
+- [x] Move its rules out of the mock into `src/core` with unit tests.
+- [x] Add it to the end-to-end test, including the zero-Claude-calls check.
+- [x] Separate best score for Drop mode, one per well height, plus the daily.
+- [x] Daily board for Drop (12 rows).
+- [ ] Mark to play 0.5.0, then press "Update to latest version" in the Share menu.
+- [ ] Retire the Drop mode mock artifact, with Mark's go-ahead.
+- [ ] Delete the `drop-mode-mock` branch once the mock artifact is retired, with Mark's go-ahead.
+- [ ] Ask Mark: an upright four-long bar against the right wall cannot turn until moved one column left (as in the mock). Allow a three-column nudge?
+- [ ] Optional, later: a second, smaller well where the solver plays the same pieces as a rival (Mark kept the ghost out of 0.5.0).
 
 ## Director mode (uses the player's own Claude plan)
 

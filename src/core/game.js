@@ -62,7 +62,7 @@ export class Game {
     this.tray = piecesOf(ids);
     this.lastDeal = { ids, relief };
     if (this.ghost) {
-      this.ghost.shown = this.ghost.score;
+      this._ghostShow();
       this._ghostPlay(this.tray);
     }
   }
@@ -80,7 +80,16 @@ export class Game {
   _refresh() {
     this.stuck = !this.tray.some((p) => p && anyFit(this.me.rows, p));
     this.over = this.stuck && this.swaps === 0;
-    if (this.over && this.ghost) this.ghost.shown = this.ghost.score;
+    if (this.over && this.ghost) this._ghostShow();
+  }
+
+  // What the player may see of the ghost: its score, board and skips as they
+  // stood before it played the current set. At game over it catches up.
+  _ghostShow() {
+    const g = this.ghost;
+    g.shown = g.score;
+    g.shownRows = g.rows.slice();
+    g.shownSkipped = g.skipped;
   }
 
   // Trade tray piece i for a new one. Costs one swap.

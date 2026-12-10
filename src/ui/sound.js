@@ -53,4 +53,12 @@ export const sound = {
     for (let i = 0; i < n; i++) tone(SCALE[i], i * 0.055, 0.16, 'triangle', 0.08);
   },
   over() { [392, 330, 262, 196].forEach((f, i) => tone(f, i * 0.14, 0.28, 'sine', 0.08)); },
+  // Drop mode, as in the mock.
+  lock() { tone(196, 0, 0.08, 'triangle', 0.08); },
+  line() { [392, 494, 587].forEach((f, i) => tone(f, i * 0.06, 0.16, 'triangle', 0.09)); },
+  near() { [392, 494, 587, 698].forEach((f, i) => tone(f, i * 0.06, 0.18, 'triangle', 0.09)); },
+  magic() {
+    [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, i * 0.075, 0.34, 'triangle', 0.11));
+    tone(262, 0, 0.7, 'sine', 0.07);
+  },
 };

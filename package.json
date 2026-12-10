@@ -1,11 +1,11 @@
 {
   "name": "gr8-grid",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Gr8 Grid: an open-source block puzzle by TR Solutions",
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "node --test test/unit/*.test.mjs",
-    "test:e2e": "node test/e2e/classic.e2e.mjs",
+    "test:e2e": "node test/e2e/classic.e2e.mjs && node test/e2e/drop.e2e.mjs",
     "test:all": "npm run build && npm test && npm run test:e2e"
   },
   "repository": {

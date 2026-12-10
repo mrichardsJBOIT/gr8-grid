@@ -1,31 +1,29 @@
-// UI for Classic mode: rendering, touch and mouse drag, keyboard play,
-// start / game-over / how-it-works cards. All game rules live in src/core.
+// The page: Classic mode (rendering, touch and mouse drag, keyboard play),
+// the mode switch, and the start, menu, game-over and how-it-works cards.
+// Drop mode's page code is in drop.js. All game rules live in src/core.
+// Neither mode makes network calls or asks Claude for anything.
 import { Game, MAX_SWAPS } from '../core/game.js';
 import { N, canPlace, step, anyFit } from '../core/board.js';
 import { randomSeed, seedFromDate } from '../core/rng.js';
+import { TARGET, MAGIC_BONUS, NEAR_BONUS, DAILY_HEIGHT } from '../core/drop.js';
 import { store } from './store.js';
 import { sound } from './sound.js';
+import {
+  $, el, fmt, clamp, onTap, markTap, tappedWithin, openCard, closeCard, cardOpen, cardClosable,
+  button, toggle, title, row, buzz,
+} from './dom.js';
+import * as drop from './drop.js';
 
-const $ = (id) => document.getElementById(id);
-const el = (tag, cls, text) => {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text != null) e.textContent = text;
-  return e;
-};
-const fmt = (n) => Number(n).toLocaleString('en-AU');
 const COLS = 'ABCDEFGH';
 const cellName = (r, c) => COLS[c] + (r + 1);
-const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 const boardEl = $('board');
 const trayEl = $('tray');
 const floatEl = $('float');
-const overlayEl = $('overlay');
-const cardEl = $('card');
 const cells = [];
 
 const ui = {
+  mode: 'classic', // 'classic' or 'drop'. The game always opens on Classic.
   game: null,
   daily: false,
   sel: -1, // selected tray index for tap and keyboard play
@@ -37,40 +35,6 @@ const ui = {
   timer: 0,
   newBest: false,
 };
-
-/* ---------- taps ---------- */
-
-// Run `fn` when `node` is tapped or clicked. It acts on pointer release,
-// because some touch browsers do not always send a click for a quick tap,
-// most often straight after a drag. Any click that follows a handled tap
-// is ignored everywhere, so it cannot land on whatever is now underneath.
-let lastTap = 0;
-function onTap(node, fn) {
-  let down = null;
-  node.addEventListener('pointerdown', (ev) => {
-    down = ev.button > 0 ? null : { id: ev.pointerId, x: ev.clientX, y: ev.clientY };
-  });
-  node.addEventListener('pointerup', (ev) => {
-    const d = down;
-    down = null;
-    if (!d || d.id !== ev.pointerId || Math.hypot(ev.clientX - d.x, ev.clientY - d.y) > 12) return;
-    lastTap = Date.now();
-    fn(ev);
-  });
-  node.addEventListener('pointercancel', () => { down = null; });
-  node.addEventListener('click', (ev) => {
-    if (Date.now() - lastTap < 700) return;
-    fn(ev);
-  });
-}
-// Stop the click a touch would otherwise send after a handled tap, so it
-// cannot follow a link that has just been uncovered.
-window.addEventListener('touchend', (ev) => {
-  if (Date.now() - lastTap < 80 && ev.cancelable) ev.preventDefault();
-}, { passive: false });
-window.addEventListener('click', (ev) => {
-  if (Date.now() - lastTap < 700 && ev.target.closest && ev.target.closest('a')) ev.preventDefault();
-}, true);
 
 /* ---------- board ---------- */
 
@@ -322,10 +286,6 @@ function popScore(r, c, piece, gained, hot) {
   setTimeout(() => pop.remove(), 900);
 }
 
-function buzz(ms) {
-  try { if (navigator.vibrate) navigator.vibrate(ms); } catch { /* optional */ }
-}
-
 // Spend a swap: trade tray piece i for a new one.
 function doSwap(i) {
   const g = ui.game;
@@ -353,14 +313,19 @@ function doSwap(i) {
   return true;
 }
 
+// Keep the score as the best if it beats it. Storage keys are unchanged
+// from 0.4.0, so players keep their Classic best.
+function recordBest() {
+  const g = ui.game;
+  if (!g.me.score || g.me.score <= savedBest()) return false;
+  if (ui.daily) store.set('daily', { date: g.seed, best: g.me.score });
+  else store.set('best', g.me.score);
+  return true;
+}
+
 function finish() {
   const g = ui.game;
-  const prev = savedBest();
-  ui.newBest = g.me.score > prev;
-  if (ui.newBest) {
-    if (ui.daily) store.set('daily', { date: g.seed, best: g.me.score });
-    else store.set('best', g.me.score);
-  }
+  ui.newBest = recordBest();
   sound.over();
   setStatus('No offered piece fits.');
   renderStats();
@@ -369,7 +334,7 @@ function finish() {
 
 function showHint() {
   const g = ui.game;
-  if (g.over || !overlayEl.hidden) return;
+  if (g.over || cardOpen()) return;
   if (g.stuck) { setStatus('Swap one to keep going.', 'No piece fits.'); return; }
   const m = g.hint();
   if (!m) return;
@@ -446,13 +411,13 @@ window.addEventListener('pointerup', (ev) => {
   if (!d || ev.pointerId !== d.id) return;
   const sw = ev.target.closest && ev.target.closest('.swapbtn');
   if (!sw || Number(sw.dataset.swap) !== d.i) return;
-  lastTap = Date.now();
+  markTap();
   sound.unlock();
   doSwap(d.i);
 });
 trayEl.addEventListener('click', (ev) => {
   const sw = ev.target.closest('.swapbtn');
-  if (!sw || sw.disabled || Date.now() - lastTap < 700) return;
+  if (!sw || sw.disabled || tappedWithin(700)) return;
   sound.unlock();
   doSwap(Number(sw.dataset.swap));
 });
@@ -540,8 +505,13 @@ onTap(boardEl, (ev) => {
 
 window.addEventListener('keydown', (ev) => {
   if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
-  if (!overlayEl.hidden) {
-    if (ev.key === 'Escape' && overlayEl.dataset.closable === '1') closeCard();
+  if (cardOpen()) {
+    if (ev.key === 'Escape' && cardClosable()) closeCard();
+    return;
+  }
+  if (ui.mode === 'drop') {
+    if (ev.target.closest && ev.target.closest('button, a') && (ev.key === ' ' || ev.key === 'Enter')) return;
+    drop.key(ev);
     return;
   }
   const g = ui.game;
@@ -576,75 +546,106 @@ window.addEventListener('keydown', (ev) => {
   }
 });
 
+/* ---------- modes ---------- */
+
+// Switching mode ends the game in progress. Its score still counts towards
+// that mode's best if it is higher.
+function enterMode(mode) {
+  if (mode === ui.mode) return;
+  if (ui.mode === 'classic') { if (!ui.game.over) recordBest(); } else drop.abandon();
+  ui.mode = mode;
+  document.documentElement.setAttribute('data-mode', mode);
+  store.set('mode', mode);
+  if (mode === 'classic') measure(); else drop.measure();
+}
+
+function play(mode, { daily = false, height } = {}) {
+  closeCard(true);
+  enterMode(mode);
+  if (mode === 'classic') newGame(daily);
+  else drop.begin({ daily, height });
+}
+
+const MODES = [
+  { value: 'classic', name: 'Classic', text: 'Place pieces on an 8 × 8 board. No timer.' },
+  { value: 'drop', name: 'Drop', text: `Numbered blocks fall. Make rows add up to ${TARGET}.` },
+];
+
+function modePicker(selected, onPick) {
+  const wrap = el('div', 'modes two');
+  wrap.setAttribute('role', 'group');
+  wrap.setAttribute('aria-label', 'Mode');
+  for (const m of MODES) {
+    const b = el('button', 'mode');
+    b.type = 'button';
+    b.dataset.mode = m.value;
+    b.setAttribute('aria-pressed', String(m.value === selected));
+    b.append(el('strong', '', m.name), el('small', '', m.text));
+    onTap(b, () => { sound.unlock(); if (m.value !== selected) onPick(m.value); });
+    wrap.append(b);
+  }
+  return wrap;
+}
+
+// Drop's options: well height and the landing guide. Shown only for Drop.
+function dropOptions() {
+  const box = el('div', 'mode-opts');
+  box.append(
+    el('h3', '', 'Well height'),
+    drop.heightPicker(drop.chosenHeight(), (h) => drop.setChosenHeight(h)),
+    el('p', 'sub', `Taller wells give more room and smaller blocks. Today’s daily always uses ${DAILY_HEIGHT} rows, so everyone plays the same well.`),
+    toggle('Landing guide', drop.guideOn(), (on) => drop.setGuide(on)),
+  );
+  return box;
+}
+
+const switchNote = (selected) => (selected !== ui.mode && (ui.mode === 'classic' ? !ui.game.over && ui.game.placed > 0 : drop.isPlaying())
+  ? el('p', 'sub', `Starting ${selected === 'drop' ? 'Drop' : 'Classic'} ends this ${ui.mode === 'drop' ? 'Drop' : 'Classic'} game.`)
+  : null);
+
 /* ---------- cards ---------- */
 
-function openCard(nodes, closable) {
-  cardEl.textContent = '';
-  cardEl.append(...nodes);
-  overlayEl.dataset.closable = closable ? '1' : '0';
-  overlayEl.hidden = false;
-  const first = cardEl.querySelector('button:not(:disabled)');
-  if (first) first.focus();
-}
-
-function closeCard() {
-  overlayEl.hidden = true;
-  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-}
-
-onTap(overlayEl, (ev) => {
-  if (ev.target === overlayEl && overlayEl.dataset.closable === '1') closeCard();
-});
-
-function button(label, cls, onClick) {
-  const b = el('button', 'pill ' + cls, label);
-  b.type = 'button';
-  onTap(b, () => { sound.unlock(); onClick(); });
-  return b;
-}
-
-function title(text) {
-  const h = el('h2');
-  h.id = 'card-title';
-  h.textContent = text;
-  return h;
-}
-
-function showStart() {
+function showStart(selected = ui.mode) {
+  if (ui.mode === 'drop') drop.pause();
   const h = el('h2');
   h.id = 'card-title';
   h.append('Gr', el('span', '', '8'), ' Grid');
-  const sub = el('p', '', 'Drag the pieces onto the board. Fill a row or a column to clear it. Three swaps keep you alive when nothing fits.');
+  const nodes = [h, modePicker(selected, (m) => showStart(m))];
+  if (selected === 'classic') {
+    nodes.push(
+      el('p', '', 'Drag the pieces onto the board. Fill a row or a column to clear it. Three swaps keep you alive when nothing fits.'),
+      el('p', 'sub', 'Ghost: the solver plays your pieces on its own board. Beat its score.'),
+    );
+  } else {
+    nodes.push(
+      el('p', '', `Numbered blocks fall. Steer, turn and swap them. A full row clears. A row that adds up to exactly ${TARGET} is a magic line.`),
+      dropOptions(),
+    );
+  }
+  const note = switchNote(selected);
+  if (note) nodes.push(note);
   const actions = el('div', 'actions');
   actions.append(
-    button('Play', 'primary big', () => { newGame(false); closeCard(); }),
-    button('Today’s daily', 'big', () => { newGame(true); closeCard(); }),
+    button('Play', 'primary big', () => play(selected, { daily: false })),
+    button('Today’s daily', 'big', () => play(selected, { daily: true })),
+    button('Close', 'big', () => closeCard()),
   );
-  const note = el('p', 'sub', 'Classic mode. Free, with no Claude calls. Director mode, where Claude reacts to how you play, is being built.');
+  nodes.push(actions);
+  nodes.push(el('p', 'sub', 'Both modes are free and make no Claude calls. Director mode, where Claude reacts to how you play, is being built.'));
   const ver = el('p', 'version', 'Version ' + __VERSION__);
   ver.id = 'version';
-  openCard([h, sub, actions, note, ver], true);
-}
-
-function toggle(label, on, onChange) {
-  const b = el('button', 'pill sw big', label);
-  b.type = 'button';
-  b.setAttribute('aria-pressed', String(on));
-  onTap(b, () => {
-    const next = b.getAttribute('aria-pressed') !== 'true';
-    b.setAttribute('aria-pressed', String(next));
-    onChange(next);
-  });
-  return b;
+  nodes.push(ver);
+  openCard(nodes, true);
 }
 
 // Everything that is not needed mid-move lives here.
-function showMenu() {
+function showMenu(selected = ui.mode) {
+  if (ui.mode === 'drop') drop.pause();
   const g = ui.game;
   const actions = el('div', 'sheet-actions');
   actions.append(
-    button('New game', 'primary big', () => { newGame(false); closeCard(); }),
-    button('Today’s daily', 'big', () => { newGame(true); closeCard(); }),
+    button('New game', 'primary big', () => play(selected, { daily: false })),
+    button('Today’s daily', 'big', () => play(selected, { daily: true })),
     toggle('Sound', sound.isOn(), (on) => {
       sound.setOn(on);
       store.set('sound', on);
@@ -656,17 +657,27 @@ function showMenu() {
       store.set('theme', next);
     }),
     button('How it works', 'big', showHow),
-    button('Close', 'big', closeCard),
+    button('Close', 'big', () => closeCard()),
   );
+  const nodes = [title('Menu'), el('h3', '', 'Mode'), modePicker(selected, (m) => showMenu(m))];
+  if (selected === 'drop') nodes.push(dropOptions());
+  const note = switchNote(selected);
+  if (note) nodes.push(note);
+  nodes.push(actions);
   const rows = el('div', 'rows');
-  rows.append(
-    row('Mode', ui.daily ? 'Classic, daily' : 'Classic'),
-    row('Seed', ui.daily ? String(g.seed) : g.seed.toString(16).toUpperCase().padStart(8, '0')),
-    row('Round', String(g.round)),
-    row('Lines cleared', String(g.me.lines)),
-    row('Best', fmt(Math.max(savedBest(), g.me.score))),
-    row('Version', __VERSION__),
-  );
+  if (ui.mode === 'classic') {
+    rows.append(
+      row('Mode', ui.daily ? 'Classic, daily' : 'Classic'),
+      row('Seed', ui.daily ? String(g.seed) : g.seed.toString(16).toUpperCase().padStart(8, '0')),
+      row('Round', String(g.round)),
+      row('Lines cleared', String(g.me.lines)),
+      row('Best', fmt(Math.max(savedBest(), g.me.score))),
+    );
+  } else {
+    rows.append(...drop.info());
+  }
+  rows.append(row('Version', __VERSION__));
+  nodes.push(rows);
   const links = el('p', 'links');
   const a1 = el('a', '', 'Built by TR Solutions');
   a1.href = 'https://trsolutions.dev/';
@@ -676,13 +687,8 @@ function showMenu() {
   a3.href = 'https://claude.ai/u/gr8fuldev';
   for (const a of [a1, a2, a3]) { a.target = '_blank'; a.rel = 'noopener'; }
   links.append(a1, a2, a3);
-  openCard([title('Menu'), actions, rows, links], true);
-}
-
-function row(label, value) {
-  const d = el('div');
-  d.append(el('span', '', label), el('span', '', value));
-  return d;
+  nodes.push(links);
+  openCard(nodes, true);
 }
 
 function showGameOver() {
@@ -709,28 +715,70 @@ function showGameOver() {
   }
   const actions = el('div', 'actions');
   actions.append(
-    button('Play again', 'primary big', () => { newGame(ui.daily); closeCard(); }),
-    button(ui.daily ? 'Play Classic' : 'Play today’s daily', 'big', () => { newGame(!ui.daily); closeCard(); }),
-    button('View board', 'big', closeCard),
+    button('Play again', 'primary big', () => play('classic', { daily: ui.daily })),
+    button(ui.daily ? 'Play Classic' : 'Play today’s daily', 'big', () => play('classic', { daily: !ui.daily })),
+    button('View board', 'big', () => closeCard()),
   );
   nodes.push(actions);
   openCard(nodes, true);
 }
 
+// The ghost's board as it stood at the end of the last round, so it never
+// shows how the ghost played the pieces the player has in front of them.
+function showGhost() {
+  const g = ui.game;
+  const gh = g.ghost;
+  const grid = el('div', 'gboard');
+  grid.setAttribute('role', 'img');
+  let filled = 0;
+  for (let r = 0; r < N; r++) {
+    for (let c = 0; c < N; c++) {
+      const on = (gh.shownRows[r] >> c) & 1;
+      filled += on;
+      grid.append(el('i', on ? 'f' : ''));
+    }
+  }
+  grid.setAttribute('aria-label', `The ghost's board: ${filled} of 64 cells filled`);
+  grid.id = 'ghost-board';
+  const text = g.over
+    ? 'The ghost’s final board. It played the same pieces as you, with no swaps.'
+    : 'The solver plays your pieces on its own board, by the same rules, with no swaps. You see its board as it stood at the end of the last round, so it never shows how it played the pieces in front of you.';
+  const rows = el('div', 'rows');
+  rows.append(
+    row('Ghost score', fmt(gh.shown)),
+    row('Your score', fmt(g.me.score)),
+    row('Pieces it skipped', String(gh.shownSkipped)),
+  );
+  const actions = el('div', 'actions');
+  actions.append(button('Close', 'primary big', () => closeCard()));
+  openCard([title('Ghost board'), grid, el('p', 'sub', text), rows, actions], true);
+}
+
 function showHow() {
   const how = el('div', 'how');
   const add = (h, text) => { how.append(el('h3', '', h), el('p', '', text)); };
-  add('Play', 'Each round offers three pieces. Drag them onto the board, or pick one and place it with the keys. Pieces do not rotate. A full row or column clears. The game ends when no offered piece fits.');
-  add('Scoring', 'One point per cell placed. Clearing n lines at once scores 10 × n × n × your streak. The streak grows with each clear and resets after three placements without one. Emptying the board adds 150.');
-  add('Fair deals', 'A local solver checks every set before you see it: all three pieces can be placed in some order. If you get stuck, it came from a placement, not from the deal.');
-  add('Swaps', 'You start with three swaps. Tap the round button on a piece to trade it for a new one. If no piece fits, a swap keeps the game alive, so they work like lives. Clearing three or more lines with one piece earns a swap back, up to three.');
-  add('Ghost', 'The same solver plays your pieces on its own hidden board. Its score is the number to beat. It skips a piece when the piece does not fit its board, and it has no swaps.');
-  add('Daily', 'The daily game uses the date as its seed, so everyone starts from the same pieces. Later sets can differ, because each set is checked against your own board.');
-  add('Keys', '1, 2 and 3 pick a piece. Arrows move it. Enter places it. S swaps it. H shows a hint. Esc puts it back.');
-  add('Modes', 'Classic is the only mode in this build. It makes no Claude calls and sends nothing anywhere. Director mode, where Claude reacts to how you play on your own Claude plan, is being built.');
+  if (ui.mode === 'classic') {
+    add('Play', 'Each round offers three pieces. Drag them onto the board, or pick one and place it with the keys. Pieces do not rotate. A full row or column clears. The game ends when no offered piece fits.');
+    add('Scoring', 'One point per cell placed. Clearing n lines at once scores 10 × n × n × your streak. The streak grows with each clear and resets after three placements without one. Emptying the board adds 150.');
+    add('Fair deals', 'A local solver checks every set before you see it: all three pieces can be placed in some order. If you get stuck, it came from a placement, not from the deal.');
+    add('Swaps', 'You start with three swaps. Tap the round button on a piece to trade it for a new one. If no piece fits, a swap keeps the game alive, so they work like lives. Clearing three or more lines with one piece earns a swap back, up to three.');
+    add('Ghost', 'The same solver plays your pieces on its own hidden board. Its score is the number to beat. It skips a piece when the piece does not fit its board, and it has no swaps. Tap Ghost under your score to see its board as it stood at the end of the last round.');
+    add('Daily', 'The daily game uses the date as its seed, so everyone starts from the same pieces. Later sets can differ, because each set is checked against your own board.');
+    add('Keys', '1, 2 and 3 pick a piece. Arrows move it. Enter places it. S swaps it. H shows a hint. Esc puts it back.');
+  } else {
+    add('Play', `Numbered blocks fall from the top of the well. Steer them, turn them, and swap the falling piece for the next one, once per piece. A full row clears. The game ends when a new piece has no room.`);
+    add('Scoring', `One point per block. Clearing n rows at once scores 10 × n × n. A row that clears on exactly ${TARGET} is a magic line and scores ${MAGIC_BONUS} extra. One, two or three away still scores ${NEAR_BONUS[1]}, ${NEAR_BONUS[2]} or ${NEAR_BONUS[3]}.`);
+    add('Row readout', `Beside each row is what it still needs: “9 in 2” means nine more across two empty cells. A dash means the row can no longer reach ${TARGET}. When the falling piece would finish a row, it shows the total it would land on.`);
+    add('Dealt numbers', 'The numbers on new pieces are dealt to suit your open rows.');
+    add('Speed', 'The pieces fall faster every four lines.');
+    add('Landing guide', 'Faint snow marks where the falling piece will go, and a highlight marks where it touches down. Switch it off in the Menu or with G.');
+    add('Daily', `The daily well is ${DAILY_HEIGHT} rows and uses the date as its seed, so everyone starts from the same pieces. Later pieces can differ, because numbers are dealt to suit your own rows.`);
+    add('Controls', 'On a phone: drag across the well to steer, flick down to drop, tap to turn, or use the buttons. Keys: arrows steer, Up turns, Down steps down, Space drops, S swaps, G switches the guide, P pauses.');
+  }
+  add('Modes', 'Classic is the easy one: no timer, and a solver ghost to beat. Drop is the competitive one: the blocks fall and speed up. Neither makes Claude calls or sends anything anywhere. Director mode, where Claude reacts to how you play on your own Claude plan, is being built.');
   add('Your data', 'Best scores and settings are kept in this browser only. Nothing else is stored.');
   const actions = el('div', 'actions');
-  actions.append(button('Close', 'primary big', closeCard));
+  actions.append(button('Close', 'primary big', () => closeCard()));
   openCard([title('How it works'), how, actions], true);
 }
 
@@ -744,6 +792,13 @@ function currentTheme() {
 
 onTap($('btn-hint'), () => { sound.unlock(); showHint(); });
 onTap($('btn-menu'), () => { sound.unlock(); showMenu(); });
+onTap($('btn-ghost'), () => { sound.unlock(); showGhost(); });
+onTap($('btn-pause'), () => {
+  sound.unlock();
+  if (!drop.isPlaying()) showStart('drop');
+  else if (drop.isPaused()) drop.resume();
+  else drop.pause();
+});
 
 /* ---------- start ---------- */
 
@@ -751,20 +806,26 @@ store.load();
 const savedTheme = store.get('theme', null);
 if (savedTheme === 'dark' || savedTheme === 'light') document.documentElement.setAttribute('data-theme', savedTheme);
 sound.setOn(store.get('sound', true));
+// The game always opens on Classic.
 store.set('mode', 'classic');
+document.documentElement.setAttribute('data-mode', 'classic');
 buildBoard();
 newGame(false);
 measure();
 if (window.ResizeObserver) new ResizeObserver(measure).observe(boardEl);
 window.addEventListener('resize', measure);
+drop.init({ onOver: () => drop.showGameOver((opts) => play('drop', opts)) });
 showStart();
 
 // Test hook: lets the end-to-end tests read state and drive moves.
 window.__gr8 = {
   get game() { return ui.game; },
+  get mode() { return ui.mode; },
+  get drop() { return drop.state(); },
   ui,
   place: doPlace,
   hint: () => ui.game.hint(),
   swap: doSwap,
   newGame,
+  play,
 };
