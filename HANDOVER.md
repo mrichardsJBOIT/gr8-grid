@@ -8,6 +8,7 @@ This file is written to stand alone. The next session may run on a different Cla
 
 - **Live:** Classic mode, version 0.4.0, public and listed on the Gr8ful.Dev profile.
 - **Built but not merged:** Drop mode, a playable mock on the `drop-mode-mock` branch. Mark has not approved it yet.
+- **Why the released game shows one mode:** only Classic is in the published game. Drop mode is playable only as its own private artifact (link below), so Mark can try it on his phone. There is no mode picker yet.
 - **Not started:** Director mode (Claude reacts to the player), social sharing, geometric mode, 3D mode, the artifact index idea, the demo video.
 - **Waiting on:** feedback from beta testers. Mark sent them the link on 10 December.
 
@@ -22,6 +23,7 @@ This file is written to stand alone. The next session may run on a different Cla
 | Classic source | `main`: `src/core` (rules, solver, generator, game), `src/ui` (page) |
 | Built file | `docs/index.html` on `main`, the exact file that is published |
 | Drop mode mock | branch `drop-mode-mock`: `src/proto/drop.js`, `src/proto/drop.html`, built to `docs/drop-mock.html` |
+| Drop mode mock, playable | https://claude.ai/artifact/LxjzbLbvgwJkV2aXY5NAiB (private to Mark, titled "Gr8 Grid Drop mode mock", slug `a1a60988-fd4c-4660-8162-58027699da80`, published 10 December from commit `c1a17ff`) |
 | To-do list | `TODO.md` |
 | Launch copy | `LAUNCH.md` |
 | Delivery findings | README, "Distribution" section |
@@ -45,6 +47,15 @@ npm run test:all                  # build, 16 unit tests, browser tests
 4. Publish `docs/index.html` to the artifact. Get the current version id first with `get_artifact`. Because the artifact is public, every publish must pass `shared_live: "public"` and `artifact_title: "Gr8 Grid"`.
 5. In Mark's Chrome, open the artifact, then Share, then Profile, and press "Update to latest version". Visitors stay on the old version until this is pressed. Mark's rule: ask him before pressing it.
 6. No capability is declared on the artifact. Declare `sample` only when Director mode ships, and declare it before publishing the code that uses it.
+
+## What is built, by mode
+
+| Mode | State | Features |
+|---|---|---|
+| Classic | Live, 0.4.0, public | 8x8 board, three pieces a round, 37 pieces in 7 colour families, scoring and streaks, fair deals, three swaps as lives, hint, ghost score, daily board, light and dark themes, sound, vibration, mobile-first layout, best score saved in the browser, version marker, profile link |
+| Drop | Mock, private artifact | Falling numbered blocks, turn and swap, magic number 40 with near-miss bonus, row readout, well of 8, 12 or 16 rows, landing guide with toggle, celebration, closable start card, speed-up every 4 lines. It lacks the mobile redesign, the lives display and the version marker |
+| Director | Design notes only | `src/director/README.md` |
+| Geometric, 3D | Ideas only | `TODO.md` |
 
 ## Decisions Mark has made
 
@@ -95,6 +106,8 @@ npm run test:all                  # build, 16 unit tests, browser tests
 
 ## If a different model picks this up
 
+- Mark may build the next session with Claude Opus 5.5. Nothing in the repo depends on which model does the work: plain JavaScript, a standard npm build, and tests that say whether a change is safe.
+- The Drop mode mock artifact is a second, separate artifact. If the mock changes, republish it to its own slug, not to the game's. It is private, so no `shared_live` is needed. Retire it once Drop mode is merged into the game, with Mark's go-ahead.
 - Start by running `npm run test:all` to confirm the build is green before changing anything.
 - Read the "Decisions Mark has made" list before proposing design changes; those are settled.
 - Before the first publish of a session, read the artifact tool's own guide and call `get_artifact` for the current version id. Do not reuse ids from this file.
