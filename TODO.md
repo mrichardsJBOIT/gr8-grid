@@ -19,7 +19,8 @@ Updated 10 December 2026.
 - [x] Artifact shared with anyone who has the link.
 - [x] "Show on profile" switched on for @gr8fuldev. The listing is pending review.
 - [ ] Confirm the listing appears on the profile once the review finishes.
-- [ ] After each republish, check the public link serves the latest version.
+- After each republish, press "Update to latest version" in the Share menu. Tested 10 December: the update reached a free account in about two minutes.
+- Delivery route, tested with a free account: a tester opens the link once and signs in, and the game then appears in their Claude app as shared with them. A free account is enough.
 - [ ] Beta testers: collect what they report.
 - [ ] Switch on GitHub Pages for `docs/` on `main`.
 - [ ] Record a short demo video of a game, once the look is settled.
@@ -54,6 +55,14 @@ Updated 10 December 2026.
 - [ ] Challenge code: a friend plays the same seed and tries to beat the score.
 - [ ] Daily board result that can be shared.
 - [ ] Later, and outside the current brief: leaderboards or live head-to-head. These need a database or live-room capability, which the brief ruled out along with personal data.
+
+## Artifact index idea (separate from the game)
+
+- [ ] Read through the existing gr8ful.dev site and blog before planning anything.
+- [ ] Write one post or page there, "Claude artifacts worth playing", reviewing ten to twenty shared artifacts, Gr8 Grid among them.
+- [ ] See whether it draws visitors or submissions before building a directory.
+- [ ] Read the Software Directory Terms and the rules on using the Claude name before any monetising.
+- Notes: Claude's own Explore page has no search, about 25 to 30 hand-picked artifacts, and no games category (seen 10 December 2026). There is no public list of shared artifacts to draw from, so a directory would rely on submissions.
 
 ## Experimental modes (each mocked first)
 
