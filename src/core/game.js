@@ -1,10 +1,15 @@
 // Game state: board, tray, scoring, game over, and the ghost rival.
 // The loop is synchronous and never waits on anything outside this file.
 import { N, emptyRows, canPlace, step, anyFit } from './board.js';
-import { dealSet, piecesOf } from './generator.js';
+import { dealSet, dealSwap, piecesOf } from './generator.js';
+import { byId } from './pieces.js';
 import { bestPlan, evaluate } from './solver.js';
 
 export const CLEAR_BONUS = 150;
+// Swaps work like lives: trade an offered piece for a new one. Clearing
+// three or more lines with one piece earns a swap back, up to the maximum.
+export const MAX_SWAPS = 3;
+export const SWAP_BACK_LINES = 3;
 
 export function newTrack() {
   return { rows: emptyRows(), score: 0, streak: 0, sinceClear: 0, lines: 0, bestStreak: 0, bestClear: 0 };
@@ -43,6 +48,9 @@ export class Game {
     this.round = 0;
     this.placed = 0;
     this.over = false;
+    this.stuck = false; // no offered piece fits, but a swap can still save the game
+    this.swaps = MAX_SWAPS;
+    this.swapsUsed = 0;
     this.log = [];
     this.ghost = ghost ? { ...newTrack(), skipped: 0, shown: 0 } : null;
     this._deal();
@@ -68,6 +76,26 @@ export class Game {
     g.skipped += pieces.length - plan.moves.length;
   }
 
+  // The game ends only when nothing fits and no swap is left.
+  _refresh() {
+    this.stuck = !this.tray.some((p) => p && anyFit(this.me.rows, p));
+    this.over = this.stuck && this.swaps === 0;
+    if (this.over && this.ghost) this.ghost.shown = this.ghost.score;
+  }
+
+  // Trade tray piece i for a new one. Costs one swap.
+  swap(i) {
+    if (this.over || !this.tray[i] || this.swaps <= 0) return { ok: false };
+    const old = this.tray[i];
+    const others = this.tray.filter((p, j) => p && j !== i);
+    const id = dealSwap(this.me.rows, this.seed, this.round, this.swapsUsed, others, old.id);
+    this.tray[i] = byId[id];
+    this.swaps--;
+    this.swapsUsed++;
+    this._refresh();
+    return { ok: true, i, old, piece: this.tray[i], swaps: this.swaps, over: this.over };
+  }
+
   canPlace(i, r, c) {
     const p = this.tray[i];
     return !this.over && !!p && canPlace(this.me.rows, p, r, c);
@@ -84,19 +112,23 @@ export class Game {
     this.placed++;
     this.log.push({ round: this.round, id: piece.id, r, c, lines: res.lines, gained: res.gained, health: evaluate(this.me.rows) });
     this.tray[i] = null;
+    let earnedSwap = false;
+    if (res.lines >= SWAP_BACK_LINES && this.swaps < MAX_SWAPS) {
+      this.swaps++;
+      earnedSwap = true;
+    }
     let dealt = false;
     if (this.tray.every((p) => !p)) {
       this._deal();
       dealt = true;
     }
-    this.over = !this.tray.some((p) => p && anyFit(this.me.rows, p));
-    if (this.over && this.ghost) this.ghost.shown = this.ghost.score;
-    return { ok: true, piece, r, c, before, dealt, over: this.over, ...res };
+    this._refresh();
+    return { ok: true, piece, r, c, before, dealt, earnedSwap, stuck: this.stuck, over: this.over, ...res };
   }
 
   // Best next move for the offered pieces: { i, r, c } or null.
   hint() {
-    if (this.over) return null;
+    if (this.over || this.stuck) return null;
     const idx = [];
     const pieces = [];
     this.tray.forEach((p, i) => { if (p) { idx.push(i); pieces.push(p); } });

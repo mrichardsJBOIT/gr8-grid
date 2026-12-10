@@ -5,7 +5,7 @@ import { PIECES, byId } from '../../src/core/pieces.js';
 import { mulberry32 } from '../../src/core/rng.js';
 import { dealSet, piecesOf } from '../../src/core/generator.js';
 import { fullyPlaceable, bestPlan } from '../../src/core/solver.js';
-import { Game, newTrack, applyMove } from '../../src/core/game.js';
+import { Game, newTrack, applyMove, MAX_SWAPS } from '../../src/core/game.js';
 
 test('piece library is well formed', () => {
   assert.equal(new Set(PIECES.map((p) => p.id)).size, PIECES.length);
@@ -81,6 +81,12 @@ function playOut(seed, chooser, maxRounds = 150) {
   let deals = 1;
   assert.ok(fullyPlaceable(g.me.rows, g.tray));
   while (!g.over && g.round < maxRounds) {
+    if (g.stuck) {
+      // Nothing fits: spend a swap, as a player would have to.
+      assert.ok(g.swap(g.tray.findIndex(Boolean)).ok);
+      assert.ok(g.over || !g.stuck, 'a swap always leaves a piece that fits');
+      continue;
+    }
     const move = chooser(g, rng);
     const res = g.place(move.i, move.r, move.c);
     assert.ok(res.ok);
@@ -134,4 +140,73 @@ test('bestPlan places a whole set on an empty board', () => {
   const plan = bestPlan(emptyRows(), piecesOf(['sq3', 'h5', 'c3a']));
   assert.ok(plan.complete);
   assert.equal(plan.moves.length, 3);
+});
+
+test('a swap trades one piece, costs a swap, and keeps the offer fully placeable', () => {
+  for (let seed = 1; seed <= 300; seed++) {
+    const g = new Game({ seed, ghost: false });
+    const before = g.tray.map((p) => p.id);
+    const res = g.swap(1);
+    assert.ok(res.ok);
+    assert.equal(g.swaps, MAX_SWAPS - 1);
+    assert.notEqual(g.tray[1].id, before[1], 'the replacement is a different piece');
+    assert.equal(g.tray[0].id, before[0]);
+    assert.equal(g.tray[2].id, before[2]);
+    assert.ok(fullyPlaceable(g.me.rows, g.tray), `seed ${seed}`);
+  }
+});
+
+test('swaps are seeded: the same game gives the same replacement', () => {
+  const a = new Game({ seed: 77, ghost: false });
+  const b = new Game({ seed: 77, ghost: false });
+  assert.equal(a.swap(0).piece.id, b.swap(0).piece.id);
+});
+
+test('swaps run out, and an empty slot cannot be swapped', () => {
+  const g = new Game({ seed: 5, ghost: false });
+  for (let k = 0; k < MAX_SWAPS; k++) assert.ok(g.swap(0).ok);
+  assert.equal(g.swaps, 0);
+  assert.equal(g.swap(0).ok, false);
+  const h = new Game({ seed: 6, ghost: false });
+  const m = h.hint();
+  h.place(m.i, m.r, m.c);
+  assert.equal(h.swap(m.i).ok, false);
+});
+
+test('when nothing fits, the game is stuck but not over while a swap remains', () => {
+  const g = new Game({ seed: 9, ghost: false });
+  // A board with single empty cells only, and three pieces that need more room.
+  g.me.rows = [0xfe, 0xff ^ 0x10, 0xfd, 0xff ^ 0x40, 0xfb, 0xff ^ 0x02, 0xf7, 0xff ^ 0x80];
+  g.tray = piecesOf(['sq3', 'h5', 'v5']);
+  g._refresh();
+  assert.equal(g.stuck, true);
+  assert.equal(g.over, false);
+  assert.equal(g.hint(), null);
+  const res = g.swap(0);
+  assert.ok(res.ok);
+  assert.equal(g.stuck, false, 'the replacement fits');
+  assert.ok(anyFit(g.me.rows, g.tray[0]));
+  // With no swaps left, the same position is game over.
+  const h = new Game({ seed: 9, ghost: false });
+  h.me.rows = g.me.rows.slice();
+  h.tray = piecesOf(['sq3', 'h5', 'v5']);
+  h.swaps = 0;
+  h._refresh();
+  assert.equal(h.over, true);
+});
+
+test('clearing three lines with one piece earns a swap back, up to the maximum', () => {
+  const g = new Game({ seed: 3, ghost: false });
+  g.swap(0);
+  assert.equal(g.swaps, MAX_SWAPS - 1);
+  g.me.rows = [0, 0, 0, 0, 0, 0x1f, 0x1f, 0x1f]; // three rows missing cols 5-7
+  g.tray = piecesOf(['sq3', 'dot', 'dot']);
+  const res = g.place(0, 5, 5);
+  assert.equal(res.lines, 3);
+  assert.equal(res.earnedSwap, true);
+  assert.equal(g.swaps, MAX_SWAPS);
+  g.me.rows = [0, 0, 0, 0, 0, 0x1f, 0x1f, 0x1f];
+  g.tray = piecesOf(['sq3', 'dot', 'dot']);
+  assert.equal(g.place(0, 5, 5).earnedSwap, false, 'never above the maximum');
+  assert.equal(g.swaps, MAX_SWAPS);
 });

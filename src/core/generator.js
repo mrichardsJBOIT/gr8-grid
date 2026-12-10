@@ -2,7 +2,7 @@
 // fairness guarantee: every set it deals can be fully placed, in some
 // order, on the board it was dealt for.
 import { PIECES, byId, familySize } from './pieces.js';
-import { countEmpty } from './board.js';
+import { countEmpty, anyFit } from './board.js';
 import { mulberry32, mix } from './rng.js';
 import { fullyPlaceable } from './solver.js';
 
@@ -48,6 +48,26 @@ export function dealSet(rows, seed, round) {
   }
   // Three single cells always fit: a board with one empty cell clears when it is filled.
   return { ids: ['dot', 'dot', 'dot'], attempts: 25, relief: true };
+}
+
+// A replacement for a swapped piece. It is chosen so the pieces still on
+// offer, plus the new one, can all be placed in some order. If the other
+// pieces cannot be placed whatever arrives, the new one at least fits.
+// `n` is how many swaps this game has used, which keeps the choice seeded.
+export function dealSwap(rows, seed, round, n, others, avoidId) {
+  const rng = mulberry32(mix(seed ^ 0x5bd1e995, round * 64 + n));
+  const d = difficultyAt(round);
+  const tight = countEmpty(rows) < 22;
+  let fitsOnly = null;
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const weights = PIECES.map((p) => weightOf(p, d, tight || attempt >= 6, attempt >= 18));
+    const total = weights.reduce((a, b) => a + b, 0);
+    const p = pick(rng, weights, total);
+    if (p.id === avoidId) continue;
+    if (fullyPlaceable(rows, [...others, p])) return p.id;
+    if (!fitsOnly && anyFit(rows, p)) fitsOnly = p.id;
+  }
+  return fitsOnly || 'dot';
 }
 
 export const piecesOf = (ids) => ids.map((id) => byId[id]);

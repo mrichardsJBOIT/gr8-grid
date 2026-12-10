@@ -10,15 +10,16 @@ An open-source block puzzle by [TR Solutions](https://trsolutions.dev/). The 8 i
 
 - Each round offers three pieces. Drag them onto the board. Pieces do not rotate.
 - A full row or column clears.
-- The game ends when no offered piece fits.
-- Keyboard: `1` `2` `3` pick a piece, arrows move it, `Enter` places it, `H` shows a hint, `Esc` puts it back.
-- Touch: drag a piece, or tap a piece, tap the board to position it, and tap again to place it.
+- You have three swaps per game. A swap trades an offered piece for a new one. They work like lives: if no piece fits, a swap keeps the game going. Clearing three or more lines with one piece earns a swap back, up to three.
+- The game ends when no offered piece fits and no swap is left.
+- Keyboard: `1` `2` `3` pick a piece, arrows move it, `Enter` places it, `S` swaps the picked piece, `H` shows a hint, `Esc` puts it back.
+- Touch: drag a piece, or tap a piece, tap the board to position it, and tap again to place it. Tap the round button on a piece to swap it.
 
 **Scoring.** One point per cell placed. Clearing `n` lines at once scores `10 x n x n x streak`. The streak grows with each clear and resets after three placements without one. Emptying the board adds 150.
 
 **Fair deals.** A local solver checks every set before it is dealt: all three pieces can be placed in some order on your board. If you get stuck, it came from a placement, not from the deal.
 
-**Ghost.** The same solver plays your pieces on its own hidden board. Its score is the number to beat. It skips a piece that does not fit its board.
+**Ghost.** The same solver plays your pieces on its own hidden board. Its score is the number to beat. It skips a piece that does not fit its board, and it has no swaps.
 
 **Daily.** The daily game uses the date as its seed, so everyone starts from the same pieces. Later sets can differ, because each set is checked against your own board.
 

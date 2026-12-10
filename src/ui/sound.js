@@ -46,6 +46,7 @@ export const sound = {
   unlock() { ensure(); },
   pick() { tone(520, 0, 0.05, 'sine', 0.04); },
   place() { tone(196, 0, 0.09, 'triangle', 0.1); tone(294, 0.02, 0.07, 'sine', 0.05); },
+  swap() { tone(440, 0, 0.07, 'sine', 0.06); tone(660, 0.06, 0.09, 'sine', 0.06); },
   bad() { tone(110, 0, 0.12, 'sawtooth', 0.04); },
   clear(lines, streak) {
     const n = Math.min(SCALE.length, 2 + lines + Math.min(2, streak - 1));

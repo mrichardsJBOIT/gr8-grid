@@ -91,6 +91,19 @@ async function desktop(browser) {
   await page.mouse.click(geo.left + (Math.floor((pc.w - 1) / 2) + 0.5) * u, geo.top + (Math.floor((pc.h - 1) / 2) + 0.5) * u);
   assert.equal((await state(page)).placed, 3, 'click-select then click-place works');
 
+  // 3b. Swap button trades a piece and costs a swap; S swaps the picked piece.
+  const idBefore = await page.evaluate(() => window.__gr8.game.tray.map((p) => p && p.id));
+  const which = idBefore.findIndex(Boolean);
+  await page.locator('.swapbtn').nth(which).click();
+  assert.equal(await page.locator('#s-swaps').textContent(), '2', 'swap counter drops');
+  const idAfter = await page.evaluate(() => window.__gr8.game.tray.map((p) => p && p.id));
+  assert.notEqual(idAfter[which], idBefore[which], 'the piece changed');
+  assert.equal((await state(page)).placed, 3, 'swapping does not place anything');
+  await page.keyboard.press(String(which + 1));
+  await page.keyboard.press('s');
+  assert.equal(await page.locator('#s-swaps').textContent(), '1', 'S swaps the picked piece');
+  await page.keyboard.press('Escape');
+
   // 4. Hint button marks the board.
   await page.getByRole('button', { name: 'Hint' }).click();
   assert.ok(await page.locator('.cell.hint').count() > 0, 'hint highlights cells');
@@ -104,12 +117,14 @@ async function desktop(browser) {
       const g = api.game;
       const opts = [];
       g.tray.forEach((p, i) => { if (!p) return; for (let r = 0; r <= 8 - p.h; r++) for (let c = 0; c <= 8 - p.w; c++) if (g.canPlace(i, r, c)) opts.push([i, r, c]); });
+      if (!opts.length) { api.swap(g.tray.findIndex(Boolean)); continue; } // stuck: spend a swap
       const [i, r, c] = opts[(guard * 7919) % opts.length];
       api.place(i, r, c);
     }
-    return { over: api.game.over, score: api.game.me.score, round: api.game.round, lines: api.game.me.lines };
+    return { over: api.game.over, score: api.game.me.score, round: api.game.round, lines: api.game.me.lines, swaps: api.game.swaps };
   });
   assert.equal(end.over, true, 'game reaches game over');
+  assert.equal(end.swaps, 0, 'the game only ends once every swap is spent');
   assert.ok(end.lines > 0 && end.score > 0);
   await page.getByRole('heading', { name: 'No piece fits' }).waitFor({ timeout: 3000 });
   await page.screenshot({ path: resolve(shots, 'desktop-gameover.png') });
@@ -158,6 +173,14 @@ async function phone(browser) {
   assert.ok(fit.boardW >= 300, `board is a usable size (${fit.boardW})`);
   assert.ok(fit.trayBottom <= fit.innerH, 'board and tray fit on one phone screen');
 
+  // Tapping a swap button swaps, and does not start a drag or select the piece.
+  const slot = await page.evaluate(() => window.__gr8.game.tray.findIndex(Boolean));
+  await page.locator('.swapbtn').nth(slot).tap();
+  assert.equal(await page.locator('#s-swaps').textContent(), '2');
+  assert.equal(await page.evaluate(() => window.__gr8.ui.sel), -1);
+  const sizes = await page.evaluate(() => [...document.querySelectorAll('.swapbtn')].map((b) => b.getBoundingClientRect().width));
+  assert.ok(sizes.every((w) => w >= 30), 'swap buttons are big enough to tap');
+
   // Touch drag through the browser's real touch pipeline.
   const cdp = await context.newCDPSession(page);
   const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
@@ -172,6 +195,7 @@ async function phone(browser) {
     await touch('touchEnd');
     assert.equal((await state(page)).placed, n, `touch drag ${n} places a piece`);
   }
+
   await page.evaluate(() => { const api = window.__gr8; for (let k = 0; k < 16; k++) { const h = api.hint(); api.place(h.i, h.r, h.c); } });
   await page.waitForTimeout(350);
   await page.screenshot({ path: resolve(shots, 'phone-light.png') });

@@ -6,15 +6,15 @@ Updated 10 December 2026.
 
 - Repo created, MIT licence, README and CONTRIBUTING.
 - Classic mode: rules, scoring, fair deals, solver hint, ghost score, daily seed, light and dark themes, touch, mouse and keyboard.
-- Tests: 11 unit tests and a Playwright end-to-end test that fails if Classic ever requests or calls Claude.
+- Classic swaps: three per game, used like lives, with one earned back for clearing three or more lines at once.
+- Classic published as a private Claude artifact titled "Gr8 Grid".
+- Tests: 16 unit tests and a Playwright end-to-end test that fails if Classic ever requests or calls Claude.
 - Single-file build to `docs/index.html`.
 - Drop mode mock on the `drop-mode-mock` branch: falling numbered blocks, turn and swap, 8, 12 or 16 rows, landing guide with a toggle, "needs" readout, near-miss bonus, numbers dealt to suit open rows, magic-line celebration.
 
-## Before the first publish
+## Before going public
 
 - [ ] Mark to play Classic on a real phone and in his own Chrome; fix what he finds.
-- [ ] Decide: publish Classic alone first, or wait for Drop and Director.
-- [ ] Publish `docs/index.html` as a private Claude artifact titled "Gr8 Grid".
 - [ ] Switch on GitHub Pages for `docs/` on `main`.
 - [ ] Write the Explore listing: title, description under 280 characters, three alternatives.
 - [ ] Write the launch post.

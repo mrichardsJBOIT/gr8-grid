@@ -115,7 +115,9 @@ function pieceEl(piece, cls) {
 function renderTray() {
   const g = ui.game;
   trayEl.textContent = '';
+  trayEl.classList.toggle('stuck', g.stuck && !g.over);
   g.tray.forEach((p, i) => {
+    const wrap = el('div', 'slotwrap');
     const b = el('button', 'slot');
     b.type = 'button';
     b.tabIndex = -1;
@@ -131,7 +133,15 @@ function renderTray() {
       if (ui.hint && ui.hint.i === i) b.classList.add('hinted');
       b.append(pieceEl(p, 'mini'), el('span', 'key', String(i + 1)));
     }
-    trayEl.append(b);
+    const sw = el('button', 'swapbtn', '⇄');
+    sw.type = 'button';
+    sw.tabIndex = -1;
+    sw.dataset.swap = i;
+    sw.disabled = !p || g.swaps <= 0 || g.over;
+    sw.title = 'Swap this piece for a new one';
+    sw.setAttribute('aria-label', `Swap piece ${i + 1} for a new one. ${g.swaps} ${g.swaps === 1 ? 'swap' : 'swaps'} left.`);
+    wrap.append(b, sw);
+    trayEl.append(wrap);
   });
 }
 
@@ -157,6 +167,7 @@ function renderStats(bump) {
   $('s-best').textContent = fmt(Math.max(savedBest(), g.me.score));
   $('s-ghost').textContent = fmt(g.ghost.shown);
   $('s-streak').textContent = g.me.streak > 1 ? '×' + g.me.streak : String(g.me.streak);
+  $('s-swaps').textContent = String(g.swaps);
   $('f-mode').textContent = ui.daily ? 'Classic, daily' : 'Classic';
   $('f-seed').textContent = ui.daily ? String(g.seed) : g.seed.toString(16).toUpperCase().padStart(8, '0');
   $('f-round').textContent = String(g.round);
@@ -237,7 +248,9 @@ function doPlace(i, r, c) {
   if (res.lines) parts.push(res.lines === 1 ? '1 line' : `${res.lines} lines`);
   if (res.lines && res.streak > 1) parts.push(`streak ×${res.streak}`);
   if (res.lines && g.me.rows.every((x) => x === 0)) parts.push('board cleared');
+  if (res.earnedSwap) parts.push('swap earned');
   setStatus(parts.join(' · '), `+${res.gained} at ${cellName(r, c)}`);
+  if (res.stuck && !res.over) setStatus('Swap one to keep going.', 'No piece fits.');
 
   if (ui.kbd && !res.over) {
     const next = g.tray.findIndex((p) => p && anyFit(g.me.rows, p));
@@ -252,6 +265,33 @@ function doPlace(i, r, c) {
   }
   renderTray();
   renderStats(true);
+  if (res.over) finish();
+  return true;
+}
+
+// Spend a swap: trade tray piece i for a new one.
+function doSwap(i) {
+  const g = ui.game;
+  const res = g.swap(i);
+  if (!res.ok) {
+    sound.bad();
+    setStatus(g.swaps <= 0 ? 'No swaps left.' : 'Pick a piece to swap.');
+    return false;
+  }
+  ui.hint = null;
+  clearMarks();
+  sound.swap();
+  if (ui.sel === i && ui.kbd) {
+    settleCursor(res.piece);
+    showPreview(res.piece, ui.cur.r, ui.cur.c);
+  } else if (ui.sel === i) {
+    ui.sel = -1;
+  }
+  renderTray();
+  renderStats();
+  const left = `${g.swaps} ${g.swaps === 1 ? 'swap' : 'swaps'} left.`;
+  if (g.stuck && !g.over) setStatus(`Swap another to keep going. ${left}`, 'Still no fit.');
+  else setStatus(left, `Swapped piece ${i + 1}.`);
   if (res.over) finish();
   return true;
 }
@@ -273,6 +313,7 @@ function finish() {
 function showHint() {
   const g = ui.game;
   if (g.over || !overlayEl.hidden) return;
+  if (g.stuck) { setStatus('Swap one to keep going.', 'No piece fits.'); return; }
   const m = g.hint();
   if (!m) return;
   ui.sel = -1;
@@ -333,6 +374,32 @@ trayEl.addEventListener('pointerdown', (ev) => {
   sound.unlock();
   const i = Number(slot.dataset.i);
   ui.drag = { i, slot, piece: ui.game.tray[i], x0: ev.clientX, y0: ev.clientY, moved: false, touch: ev.pointerType !== 'mouse', id: ev.pointerId, target: null, over: false };
+});
+
+// Swap buttons act on pointer release, because some touch browsers do not
+// always send a click for a quick tap. The click path stays for keyboards
+// and assistive tech, and a click that follows a handled tap is ignored.
+let swapDown = null;
+let swapAt = 0;
+trayEl.addEventListener('pointerdown', (ev) => {
+  const sw = ev.target.closest('.swapbtn');
+  swapDown = sw && !sw.disabled ? { i: Number(sw.dataset.swap), id: ev.pointerId } : null;
+});
+window.addEventListener('pointerup', (ev) => {
+  const d = swapDown;
+  swapDown = null;
+  if (!d || ev.pointerId !== d.id) return;
+  const sw = ev.target.closest && ev.target.closest('.swapbtn');
+  if (!sw || Number(sw.dataset.swap) !== d.i) return;
+  swapAt = Date.now();
+  sound.unlock();
+  doSwap(d.i);
+});
+trayEl.addEventListener('click', (ev) => {
+  const sw = ev.target.closest('.swapbtn');
+  if (!sw || sw.disabled || Date.now() - swapAt < 700) return;
+  sound.unlock();
+  doSwap(Number(sw.dataset.swap));
 });
 
 window.addEventListener('pointermove', (ev) => {
@@ -430,6 +497,10 @@ window.addEventListener('keydown', (ev) => {
     return;
   }
   if (k === 'h' || k === 'H') { showHint(); return; }
+  if (k === 's' || k === 'S') {
+    if (ui.sel >= 0 && g.tray[ui.sel]) { ui.kbd = true; doSwap(ui.sel); } else setStatus('Pick a piece with 1, 2 or 3, then press S to swap it.');
+    return;
+  }
   if (k === 'Escape') { select(-1); setStatus('Drag a piece onto the board.'); return; }
   if (ui.sel < 0 || !g.tray[ui.sel]) return;
   const p = g.tray[ui.sel];
@@ -529,6 +600,7 @@ function showGameOver() {
     row('Lines cleared', String(g.me.lines)),
     row('Best streak', '×' + g.me.bestStreak),
     row('Most lines at once', String(g.me.bestClear)),
+    row('Swaps used', String(g.swapsUsed)),
   );
   const nodes = [head, score, el('p', '', verdict), rows];
   const tp = g.turningPoint();
@@ -551,7 +623,8 @@ function showHow() {
   add('Play', 'Each round offers three pieces. Drag them onto the board, or pick one and place it with the keys. Pieces do not rotate. A full row or column clears. The game ends when no offered piece fits.');
   add('Scoring', 'One point per cell placed. Clearing n lines at once scores 10 × n × n × your streak. The streak grows with each clear and resets after three placements without one. Emptying the board adds 150.');
   add('Fair deals', 'A local solver checks every set before you see it: all three pieces can be placed in some order. If you get stuck, it came from a placement, not from the deal.');
-  add('Ghost', 'The same solver plays your pieces on its own hidden board. Its score is the number to beat. It skips a piece when the piece does not fit its board.');
+  add('Swaps', 'You start with three swaps. Tap the round button on a piece to trade it for a new one. If no piece fits, a swap keeps the game alive, so they work like lives. Clearing three or more lines with one piece earns a swap back, up to three.');
+  add('Ghost', 'The same solver plays your pieces on its own hidden board. Its score is the number to beat. It skips a piece when the piece does not fit its board, and it has no swaps.');
   add('Daily', 'The daily game uses the date as its seed, so everyone starts from the same pieces. Later sets can differ, because each set is checked against your own board.');
   add('Modes', 'Classic is the only mode in this build. It makes no Claude calls and sends nothing anywhere. Director mode, where Claude reacts to how you play on your own Claude plan, is being built.');
   add('Your data', 'Best scores and settings are kept in this browser only. Nothing else is stored.');
@@ -611,5 +684,6 @@ window.__gr8 = {
   ui,
   place: doPlace,
   hint: () => ui.game.hint(),
+  swap: doSwap,
   newGame,
 };
