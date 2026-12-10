@@ -291,7 +291,9 @@ kbd { font-family: var(--mono); font-size: 11.5px; min-width: 24px; text-align: 
   <footer class="foot">
     <a href="https://trsolutions.dev/" target="_blank" rel="noopener">Built by TR Solutions</a>
     <span aria-hidden="true">/</span>
-    <a href="https://github.com/mrichardsJBOIT/gr8-grid" target="_blank" rel="noopener">Source on GitHub</a>
+    <a href="https://github.com/mrichardsJBOIT/gr8-grid" target="_blank" rel="noopener">Source</a>
+    <span aria-hidden="true">/</span>
+    <a href="https://claude.ai/u/gr8fuldev" target="_blank" rel="noopener">More by Gr8ful.Dev</a>
   </footer>
 </div>
 
@@ -1471,11 +1473,13 @@ kbd { font-family: var(--mono); font-size: 11.5px; min-width: 24px; text-align: 
     a1.href = "https://trsolutions.dev/";
     const a2 = el("a", "", "Source on GitHub");
     a2.href = "https://github.com/mrichardsJBOIT/gr8-grid";
-    for (const a of [a1, a2]) {
+    const a3 = el("a", "", "More by Gr8ful.Dev");
+    a3.href = "https://claude.ai/u/gr8fuldev";
+    for (const a of [a1, a2, a3]) {
       a.target = "_blank";
       a.rel = "noopener";
     }
-    links.append(a1, a2);
+    links.append(a1, a2, a3);
     openCard([title("Menu"), actions, rows, links], true);
   }
   function row(label, value) {

@@ -669,8 +669,10 @@ function showMenu() {
   a1.href = 'https://trsolutions.dev/';
   const a2 = el('a', '', 'Source on GitHub');
   a2.href = 'https://github.com/mrichardsJBOIT/gr8-grid';
-  for (const a of [a1, a2]) { a.target = '_blank'; a.rel = 'noopener'; }
-  links.append(a1, a2);
+  const a3 = el('a', '', 'More by Gr8ful.Dev');
+  a3.href = 'https://claude.ai/u/gr8fuldev';
+  for (const a of [a1, a2, a3]) { a.target = '_blank'; a.rel = 'noopener'; }
+  links.append(a1, a2, a3);
   openCard([title('Menu'), actions, rows, links], true);
 }
 
