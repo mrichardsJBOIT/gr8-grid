@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gr8 Grid</title>
+<meta name="claude:search" content="Gr8 Grid is an open-source block puzzle by TR Solutions, played on an 8x8 board. Drag three offered pieces onto the grid, fill rows and columns to clear them, and chain clears for combos, in the style of block-blast and wood-block puzzle games. Navy board with orange, teal and gold blocks, light and dark themes, touch, mouse and keyboard play, with a solver ghost to beat and a daily seed.">
+<style>
+/*__FONTS__*/
+/*__CSS__*/
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <h1 class="mark">Gr<span>8</span> Grid</h1>
+      <p class="tag">An open-source block puzzle by TR Solutions</p>
+    </div>
+    <nav class="tools" aria-label="Game controls">
+      <button type="button" class="pill primary" id="btn-hint" title="Show the solver's best move (H)">Hint</button>
+      <button type="button" class="pill" id="btn-new" aria-label="New game">New<span class="w"> game</span></button>
+      <button type="button" class="pill" id="btn-sound" aria-pressed="true">Sound on</button>
+      <button type="button" class="pill" id="btn-theme">Dark</button>
+      <button type="button" class="pill" id="btn-how" aria-label="How it works"><span class="w">How it works</span><span class="n">Info</span></button>
+    </nav>
+  </header>
+
+  <main class="stage">
+    <section class="play" id="play" aria-label="Game">
+      <div class="stats">
+        <div class="stat"><span class="lbl">Score</span><span class="val" id="s-score">0</span></div>
+        <div class="stat"><span class="lbl">Best</span><span class="val" id="s-best">0</span></div>
+        <div class="stat" title="The solver playing the same pieces on its own board"><span class="lbl">Ghost</span><span class="val" id="s-ghost">0</span></div>
+        <div class="stat"><span class="lbl">Streak</span><span class="val" id="s-streak">0</span></div>
+      </div>
+      <div class="board-wrap">
+        <div class="corner" aria-hidden="true"></div>
+        <div class="cols" id="cols" aria-hidden="true"></div>
+        <div class="rowsl" id="rowsl" aria-hidden="true"></div>
+        <div class="board"><div class="grid" id="board" role="grid" aria-label="8 by 8 board"></div></div>
+      </div>
+      <div class="tray" id="tray" aria-label="Offered pieces"></div>
+      <p class="status" id="status" aria-live="polite">Drag a piece onto the board.</p>
+    </section>
+
+    <aside class="side" aria-label="About this game">
+      <section class="panel">
+        <h2>This game</h2>
+        <dl class="facts">
+          <div><dt>Mode</dt><dd id="f-mode">Classic</dd></div>
+          <div><dt>Seed</dt><dd id="f-seed" class="mono">0</dd></div>
+          <div><dt>Round</dt><dd id="f-round" class="mono">1</dd></div>
+          <div><dt>Lines</dt><dd id="f-lines" class="mono">0</dd></div>
+        </dl>
+        <p class="note">Classic makes no Claude calls. Every set you are dealt can be fully placed in some order.</p>
+      </section>
+      <section class="panel">
+        <h2>Keys</h2>
+        <ul class="keys">
+          <li><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><span>pick a piece</span></li>
+          <li><kbd>&larr;</kbd><kbd>&uarr;</kbd><kbd>&darr;</kbd><kbd>&rarr;</kbd><span>move it</span></li>
+          <li><kbd>Enter</kbd><span>place it</span></li>
+          <li><kbd>H</kbd><span>hint</span></li>
+          <li><kbd>Esc</kbd><span>put it back</span></li>
+        </ul>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="foot">
+    <a href="https://trsolutions.dev/" target="_blank" rel="noopener">Built by TR Solutions</a>
+    <span aria-hidden="true">/</span>
+    <a href="https://github.com/mrichardsJBOIT/gr8-grid" target="_blank" rel="noopener">Source on GitHub</a>
+  </footer>
+</div>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="card" id="card" role="dialog" aria-modal="true" aria-labelledby="card-title"></div>
+</div>
+<div class="float" id="float" hidden aria-hidden="true"></div>
+
+<script>
+/*__JS__*/
+</script>
+</body>
+</html>
