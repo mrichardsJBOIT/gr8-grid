@@ -7,14 +7,16 @@ This file is written to stand alone. The next session may run on a different Cla
 ## Where things stand
 
 - **Built and tested:** version 0.5.0, one page with two modes, Classic and Drop, and a mode picker. All tests are green: 33 unit tests and browser tests for both modes on desktop and phone.
-- **Public link:** see "Release state" below. After a republish the public link stays on the previous version until Mark presses "Update to latest version".
+- **Published:** 0.5.0 is the artifact's latest version. The public link stays on 0.4.0 until Mark presses "Update to latest version". See "Release state" below.
 - **Drop mode mock:** a separate private artifact, still live. Leave it until Mark says to retire it.
 - **Not started:** Director mode (Claude reacts to the player), social sharing, geometric mode, 3D mode, the artifact index idea, the demo video.
 - **Waiting on:** feedback from beta testers (link sent 10 December), and Mark playing 0.5.0.
 
 ## Release state
 
-0.5.0 is committed on `main`. Pushing and publishing waited for Mark to check phone screenshots of the 8, 12 and 16 row wells. Check `git log` and `get_artifact` for what has happened since.
+- 10 December 2026: Mark checked phone screenshots of the 8, 12 and 16 row wells and approved. 0.5.0 pushed to `main` and published to the Gr8 Grid artifact (artifact version `1796904506-0752`).
+- The public link was left on 0.4.0 (`1796879145-7065`) until Mark plays 0.5.0 and presses "Update to latest version" in the Share menu. Check `get_artifact` for the current state; do not reuse these ids.
+- GitHub refuses pushes whose author or committer is Mark's private email. Commits in this repo are authored and committed as `Claude <noreply@anthropic.com>`.
 
 ## What 0.5.0 did (second session, 10 December 2026)
 
