@@ -8,6 +8,7 @@ Updated 10 December 2026.
 - Classic mode: rules, scoring, fair deals, solver hint, ghost score, daily seed, light and dark themes, touch, mouse and keyboard.
 - Classic swaps: three per game, used like lives, with one earned back for clearing three or more lines at once.
 - Classic published as a private Claude artifact titled "Gr8 Grid".
+- Mobile-first redesign of Classic: slim top bar, one-line score strip, full-width board, pieces in thumb reach, everything else behind a Menu.
 - Tests: 16 unit tests and a Playwright end-to-end test that fails if Classic ever requests or calls Claude.
 - Single-file build to `docs/index.html`.
 - Drop mode mock on the `drop-mode-mock` branch: falling numbered blocks, turn and swap, 8, 12 or 16 rows, landing guide with a toggle, "needs" readout, near-miss bonus, numbers dealt to suit open rows, magic-line celebration.
@@ -18,6 +19,8 @@ Updated 10 December 2026.
 - [ ] Switch on GitHub Pages for `docs/` on `main`.
 - [ ] Write the Explore listing: title, description under 280 characters, three alternatives.
 - [ ] Write the launch post.
+- [ ] Record a short demo video of a game, once the look is settled.
+- [ ] Decide whether a swap should come back for two lines at once, not three.
 - [ ] Mark to make the artifact public and add it to his profile from the Share menu.
 
 ## Drop mode (second mode, the competitive one)
@@ -55,5 +58,4 @@ Updated 10 December 2026.
 
 ## Small fixes
 
-- [ ] Classic: let the start card be closed without starting, as the Drop mock now allows.
 - [ ] Classic: review the tint of the placement preview against placed blocks.

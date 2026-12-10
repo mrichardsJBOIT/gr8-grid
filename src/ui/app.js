@@ -1,6 +1,6 @@
 // UI for Classic mode: rendering, touch and mouse drag, keyboard play,
 // start / game-over / how-it-works cards. All game rules live in src/core.
-import { Game } from '../core/game.js';
+import { Game, MAX_SWAPS } from '../core/game.js';
 import { N, canPlace, step, anyFit } from '../core/board.js';
 import { randomSeed, seedFromDate } from '../core/rng.js';
 import { store } from './store.js';
@@ -37,6 +37,40 @@ const ui = {
   timer: 0,
   newBest: false,
 };
+
+/* ---------- taps ---------- */
+
+// Run `fn` when `node` is tapped or clicked. It acts on pointer release,
+// because some touch browsers do not always send a click for a quick tap,
+// most often straight after a drag. Any click that follows a handled tap
+// is ignored everywhere, so it cannot land on whatever is now underneath.
+let lastTap = 0;
+function onTap(node, fn) {
+  let down = null;
+  node.addEventListener('pointerdown', (ev) => {
+    down = ev.button > 0 ? null : { id: ev.pointerId, x: ev.clientX, y: ev.clientY };
+  });
+  node.addEventListener('pointerup', (ev) => {
+    const d = down;
+    down = null;
+    if (!d || d.id !== ev.pointerId || Math.hypot(ev.clientX - d.x, ev.clientY - d.y) > 12) return;
+    lastTap = Date.now();
+    fn(ev);
+  });
+  node.addEventListener('pointercancel', () => { down = null; });
+  node.addEventListener('click', (ev) => {
+    if (Date.now() - lastTap < 700) return;
+    fn(ev);
+  });
+}
+// Stop the click a touch would otherwise send after a handled tap, so it
+// cannot follow a link that has just been uncovered.
+window.addEventListener('touchend', (ev) => {
+  if (Date.now() - lastTap < 80 && ev.cancelable) ev.preventDefault();
+}, { passive: false });
+window.addEventListener('click', (ev) => {
+  if (Date.now() - lastTap < 700 && ev.target.closest && ev.target.closest('a')) ev.preventDefault();
+}, true);
 
 /* ---------- board ---------- */
 
@@ -166,8 +200,16 @@ function renderStats(bump) {
   }
   $('s-best').textContent = fmt(Math.max(savedBest(), g.me.score));
   $('s-ghost').textContent = fmt(g.ghost.shown);
-  $('s-streak').textContent = g.me.streak > 1 ? '×' + g.me.streak : String(g.me.streak);
-  $('s-swaps').textContent = String(g.swaps);
+  const chip = $('s-streak');
+  chip.hidden = g.me.streak < 2;
+  chip.textContent = 'Streak ×' + g.me.streak;
+  // Swaps show as three dots, like lives.
+  const lives = $('lives');
+  lives.textContent = '';
+  lives.append('Swaps');
+  for (let i = 0; i < MAX_SWAPS; i++) lives.append(el('i', i < g.swaps ? 'on' : ''));
+  lives.dataset.n = g.swaps;
+  lives.setAttribute('aria-label', `${g.swaps} ${g.swaps === 1 ? 'swap' : 'swaps'} left`);
   $('f-mode').textContent = ui.daily ? 'Classic, daily' : 'Classic';
   $('f-seed').textContent = ui.daily ? String(g.seed) : g.seed.toString(16).toUpperCase().padStart(8, '0');
   $('f-round').textContent = String(g.round);
@@ -229,6 +271,8 @@ function doPlace(i, r, c) {
   }
   ui.hint = null;
   sound.place();
+  buzz(res.lines ? [12, 40, 18] : 8);
+  popScore(r, c, res.piece, res.gained, res.lines > 0);
   clearTimeout(ui.timer);
   if (res.lines) {
     sound.clear(res.lines, res.streak);
@@ -267,6 +311,19 @@ function doPlace(i, r, c) {
   renderStats(true);
   if (res.over) finish();
   return true;
+}
+
+// A score figure that rises from where the piece landed.
+function popScore(r, c, piece, gained, hot) {
+  const pop = el('span', 'pop' + (hot ? ' hot' : ''), '+' + gained);
+  pop.style.left = ((c + piece.w / 2) / N) * 100 + '%';
+  pop.style.top = ((r + piece.h / 2) / N) * 100 + '%';
+  boardEl.parentElement.append(pop);
+  setTimeout(() => pop.remove(), 900);
+}
+
+function buzz(ms) {
+  try { if (navigator.vibrate) navigator.vibrate(ms); } catch { /* optional */ }
 }
 
 // Spend a swap: trade tray piece i for a new one.
@@ -376,11 +433,9 @@ trayEl.addEventListener('pointerdown', (ev) => {
   ui.drag = { i, slot, piece: ui.game.tray[i], x0: ev.clientX, y0: ev.clientY, moved: false, touch: ev.pointerType !== 'mouse', id: ev.pointerId, target: null, over: false };
 });
 
-// Swap buttons act on pointer release, because some touch browsers do not
-// always send a click for a quick tap. The click path stays for keyboards
-// and assistive tech, and a click that follows a handled tap is ignored.
+// Swap buttons sit in the tray, which is rebuilt on every change, so one
+// delegated pair of handlers serves them all. Same release-then-click rule as onTap.
 let swapDown = null;
-let swapAt = 0;
 trayEl.addEventListener('pointerdown', (ev) => {
   const sw = ev.target.closest('.swapbtn');
   swapDown = sw && !sw.disabled ? { i: Number(sw.dataset.swap), id: ev.pointerId } : null;
@@ -391,13 +446,13 @@ window.addEventListener('pointerup', (ev) => {
   if (!d || ev.pointerId !== d.id) return;
   const sw = ev.target.closest && ev.target.closest('.swapbtn');
   if (!sw || Number(sw.dataset.swap) !== d.i) return;
-  swapAt = Date.now();
+  lastTap = Date.now();
   sound.unlock();
   doSwap(d.i);
 });
 trayEl.addEventListener('click', (ev) => {
   const sw = ev.target.closest('.swapbtn');
-  if (!sw || sw.disabled || Date.now() - swapAt < 700) return;
+  if (!sw || sw.disabled || Date.now() - lastTap < 700) return;
   sound.unlock();
   doSwap(Number(sw.dataset.swap));
 });
@@ -464,8 +519,8 @@ boardEl.addEventListener('pointermove', (ev) => {
   showPreview(p, a.r, a.c);
 });
 
-boardEl.addEventListener('click', (ev) => {
-  if (ui.sel < 0) return;
+onTap(boardEl, (ev) => {
+  if (ui.sel < 0 || ui.drag) return;
   const p = ui.game.tray[ui.sel];
   if (!p) return;
   const a = anchorAt(p, ev.clientX, ev.clientY);
@@ -537,14 +592,14 @@ function closeCard() {
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
 }
 
-overlayEl.addEventListener('click', (ev) => {
+onTap(overlayEl, (ev) => {
   if (ev.target === overlayEl && overlayEl.dataset.closable === '1') closeCard();
 });
 
 function button(label, cls, onClick) {
   const b = el('button', 'pill ' + cls, label);
   b.type = 'button';
-  b.addEventListener('click', () => { sound.unlock(); onClick(); });
+  onTap(b, () => { sound.unlock(); onClick(); });
   return b;
 }
 
@@ -559,24 +614,64 @@ function showStart() {
   const h = el('h2');
   h.id = 'card-title';
   h.append('Gr', el('span', '', '8'), ' Grid');
-  const sub = el('p', 'sub', 'Drag pieces onto the 8×8 board. Fill a row or a column to clear it. The game ends when no offered piece fits.');
-  const modes = el('div', 'modes');
-  const classic = el('button', 'mode');
-  classic.type = 'button';
-  classic.setAttribute('aria-pressed', 'true');
-  classic.append(el('strong', '', 'Classic'), el('small', '', 'Free. No Claude calls. A fair deal every round and a solver ghost to beat.'));
-  const director = el('button', 'mode');
-  director.type = 'button';
-  director.disabled = true;
-  director.setAttribute('aria-pressed', 'false');
-  director.append(el('strong', '', 'Director'), el('small', '', 'Claude reacts to how you play. Not in this build yet.'));
-  modes.append(classic, director);
+  const sub = el('p', '', 'Drag the pieces onto the board. Fill a row or a column to clear it. Three swaps keep you alive when nothing fits.');
   const actions = el('div', 'actions');
   actions.append(
-    button('Play Classic', 'primary big', () => { newGame(false); closeCard(); }),
-    button('Play today’s daily', 'big', () => { newGame(true); closeCard(); }),
+    button('Play', 'primary big', () => { newGame(false); closeCard(); }),
+    button('Today’s daily', 'big', () => { newGame(true); closeCard(); }),
   );
-  openCard([h, sub, modes, actions], false);
+  const note = el('p', 'sub', 'Classic mode. Free, with no Claude calls. Director mode, where Claude reacts to how you play, is being built.');
+  openCard([h, sub, actions, note], true);
+}
+
+function toggle(label, on, onChange) {
+  const b = el('button', 'pill sw big', label);
+  b.type = 'button';
+  b.setAttribute('aria-pressed', String(on));
+  onTap(b, () => {
+    const next = b.getAttribute('aria-pressed') !== 'true';
+    b.setAttribute('aria-pressed', String(next));
+    onChange(next);
+  });
+  return b;
+}
+
+// Everything that is not needed mid-move lives here.
+function showMenu() {
+  const g = ui.game;
+  const actions = el('div', 'sheet-actions');
+  actions.append(
+    button('New game', 'primary big', () => { newGame(false); closeCard(); }),
+    button('Today’s daily', 'big', () => { newGame(true); closeCard(); }),
+    toggle('Sound', sound.isOn(), (on) => {
+      sound.setOn(on);
+      store.set('sound', on);
+      if (on) { sound.unlock(); sound.pick(); }
+    }),
+    toggle('Dark theme', currentTheme() === 'dark', (on) => {
+      const next = on ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', next);
+      store.set('theme', next);
+    }),
+    button('How it works', 'big', showHow),
+    button('Close', 'big', closeCard),
+  );
+  const rows = el('div', 'rows');
+  rows.append(
+    row('Mode', ui.daily ? 'Classic, daily' : 'Classic'),
+    row('Seed', ui.daily ? String(g.seed) : g.seed.toString(16).toUpperCase().padStart(8, '0')),
+    row('Round', String(g.round)),
+    row('Lines cleared', String(g.me.lines)),
+    row('Best', fmt(Math.max(savedBest(), g.me.score))),
+  );
+  const links = el('p', 'links');
+  const a1 = el('a', '', 'Built by TR Solutions');
+  a1.href = 'https://trsolutions.dev/';
+  const a2 = el('a', '', 'Source on GitHub');
+  a2.href = 'https://github.com/mrichardsJBOIT/gr8-grid';
+  for (const a of [a1, a2]) { a.target = '_blank'; a.rel = 'noopener'; }
+  links.append(a1, a2);
+  openCard([title('Menu'), actions, rows, links], true);
 }
 
 function row(label, value) {
@@ -626,6 +721,7 @@ function showHow() {
   add('Swaps', 'You start with three swaps. Tap the round button on a piece to trade it for a new one. If no piece fits, a swap keeps the game alive, so they work like lives. Clearing three or more lines with one piece earns a swap back, up to three.');
   add('Ghost', 'The same solver plays your pieces on its own hidden board. Its score is the number to beat. It skips a piece when the piece does not fit its board, and it has no swaps.');
   add('Daily', 'The daily game uses the date as its seed, so everyone starts from the same pieces. Later sets can differ, because each set is checked against your own board.');
+  add('Keys', '1, 2 and 3 pick a piece. Arrows move it. Enter places it. S swaps it. H shows a hint. Esc puts it back.');
   add('Modes', 'Classic is the only mode in this build. It makes no Claude calls and sends nothing anywhere. Director mode, where Claude reacts to how you play on your own Claude plan, is being built.');
   add('Your data', 'Best scores and settings are kept in this browser only. Nothing else is stored.');
   const actions = el('div', 'actions');
@@ -641,27 +737,8 @@ function currentTheme() {
   return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
-function syncButtons() {
-  $('btn-theme').textContent = currentTheme() === 'dark' ? 'Light' : 'Dark';
-  $('btn-sound').textContent = sound.isOn() ? 'Sound on' : 'Sound off';
-  $('btn-sound').setAttribute('aria-pressed', String(sound.isOn()));
-}
-
-$('btn-theme').addEventListener('click', () => {
-  const next = currentTheme() === 'dark' ? 'light' : 'dark';
-  document.documentElement.setAttribute('data-theme', next);
-  store.set('theme', next);
-  syncButtons();
-});
-$('btn-sound').addEventListener('click', () => {
-  sound.setOn(!sound.isOn());
-  store.set('sound', sound.isOn());
-  if (sound.isOn()) { sound.unlock(); sound.pick(); }
-  syncButtons();
-});
-$('btn-hint').addEventListener('click', () => { sound.unlock(); showHint(); });
-$('btn-new').addEventListener('click', showStart);
-$('btn-how').addEventListener('click', showHow);
+onTap($('btn-hint'), () => { sound.unlock(); showHint(); });
+onTap($('btn-menu'), () => { sound.unlock(); showMenu(); });
 
 /* ---------- start ---------- */
 
@@ -675,7 +752,6 @@ newGame(false);
 measure();
 if (window.ResizeObserver) new ResizeObserver(measure).observe(boardEl);
 window.addEventListener('resize', measure);
-syncButtons();
 showStart();
 
 // Test hook: lets the end-to-end tests read state and drive moves.

@@ -19,21 +19,22 @@
     </div>
     <nav class="tools" aria-label="Game controls">
       <button type="button" class="pill primary" id="btn-hint" title="Show the solver's best move (H)">Hint</button>
-      <button type="button" class="pill" id="btn-new" aria-label="New game">New<span class="w"> game</span></button>
-      <button type="button" class="pill" id="btn-sound" aria-pressed="true">Sound on</button>
-      <button type="button" class="pill" id="btn-theme">Dark</button>
-      <button type="button" class="pill" id="btn-how" aria-label="How it works"><span class="w">How it works</span><span class="n">Info</span></button>
+      <button type="button" class="pill" id="btn-menu" aria-haspopup="dialog">Menu</button>
     </nav>
   </header>
 
   <main class="stage">
     <section class="play" id="play" aria-label="Game">
-      <div class="stats five">
-        <div class="stat"><span class="lbl">Score</span><span class="val" id="s-score">0</span></div>
-        <div class="stat"><span class="lbl">Best</span><span class="val" id="s-best">0</span></div>
-        <div class="stat" title="The solver playing the same pieces on its own board"><span class="lbl">Ghost</span><span class="val" id="s-ghost">0</span></div>
-        <div class="stat"><span class="lbl">Streak</span><span class="val" id="s-streak">0</span></div>
-        <div class="stat" title="Trade an offered piece for a new one"><span class="lbl">Swaps</span><span class="val" id="s-swaps">3</span></div>
+      <div class="hud">
+        <div class="hud-score">
+          <span class="lbl">Score</span>
+          <span class="val" id="s-score">0</span>
+          <span class="hud-sub"><span>Best <b id="s-best">0</b></span><span title="The solver playing the same pieces on its own board">Ghost <b id="s-ghost">0</b></span></span>
+        </div>
+        <div class="hud-right">
+          <span class="chip" id="s-streak" hidden>Streak</span>
+          <span class="lives" id="lives" data-n="3" title="Swaps left. A swap trades a piece for a new one."></span>
+        </div>
       </div>
       <div class="board-wrap">
         <div class="corner" aria-hidden="true"></div>

@@ -51,7 +51,7 @@ async function desktop(browser) {
   const { context, page, errors } = await open(browser, { viewport: { width: 1280, height: 800 } });
   assert.equal(await page.locator('#overlay').isVisible(), true, 'start card shows');
   await page.screenshot({ path: resolve(shots, 'desktop-start.png') });
-  await page.getByRole('button', { name: 'Play Classic' }).click();
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
   assert.equal(await page.locator('#overlay').isVisible(), false);
 
   // Side panel sits beside the board, not over it.
@@ -95,13 +95,14 @@ async function desktop(browser) {
   const idBefore = await page.evaluate(() => window.__gr8.game.tray.map((p) => p && p.id));
   const which = idBefore.findIndex(Boolean);
   await page.locator('.swapbtn').nth(which).click();
-  assert.equal(await page.locator('#s-swaps').textContent(), '2', 'swap counter drops');
+  assert.equal(await page.locator('#lives').getAttribute('data-n'), '2', 'swap counter drops');
+  assert.equal(await page.locator('#lives i.on').count(), 2, 'two swap dots stay lit');
   const idAfter = await page.evaluate(() => window.__gr8.game.tray.map((p) => p && p.id));
   assert.notEqual(idAfter[which], idBefore[which], 'the piece changed');
   assert.equal((await state(page)).placed, 3, 'swapping does not place anything');
   await page.keyboard.press(String(which + 1));
   await page.keyboard.press('s');
-  assert.equal(await page.locator('#s-swaps').textContent(), '1', 'S swaps the picked piece');
+  assert.equal(await page.locator('#lives').getAttribute('data-n'), '1', 'S swaps the picked piece');
   await page.keyboard.press('Escape');
 
   // 4. Hint button marks the board.
@@ -140,14 +141,18 @@ async function desktop(browser) {
   assert.equal(Number(best.replace(/,/g, '')), end.score, 'best score is restored');
 
   // 7. Theme toggle and mid-game screenshot.
-  await page.getByRole('button', { name: 'Play Classic' }).click();
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
   await page.evaluate(() => { const api = window.__gr8; for (let k = 0; k < 14; k++) { const h = api.hint(); api.place(h.i, h.r, h.c); } });
   await page.keyboard.press('1');
   await page.waitForTimeout(350);
   await page.screenshot({ path: resolve(shots, 'desktop-light.png') });
-  await page.getByRole('button', { name: 'Dark', exact: true }).click();
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.screenshot({ path: resolve(shots, 'desktop-menu.png') });
+  await page.getByRole('button', { name: 'Dark theme' }).click();
   assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-theme')), 'dark');
+  await page.keyboard.press('Escape');
   await page.screenshot({ path: resolve(shots, 'desktop-dark.png') });
+  await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByRole('button', { name: 'How it works' }).click();
   await page.screenshot({ path: resolve(shots, 'desktop-how.png') });
   await page.keyboard.press('Escape');
@@ -163,20 +168,22 @@ async function desktop(browser) {
 
 async function phone(browser) {
   const { context, page, errors } = await open(browser, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
-  await page.getByRole('button', { name: 'Play Classic' }).tap();
+  await page.getByRole('button', { name: 'Play', exact: true }).tap();
   const fit = await page.evaluate(() => {
     const b = document.getElementById('board').getBoundingClientRect();
     const t = document.getElementById('tray').getBoundingClientRect();
-    return { scrollW: document.documentElement.scrollWidth, innerW: window.innerWidth, innerH: window.innerHeight, boardW: b.width, trayBottom: t.bottom };
+    return { scrollH: document.documentElement.scrollHeight, scrollW: document.documentElement.scrollWidth, innerW: window.innerWidth, innerH: window.innerHeight, boardW: b.width, trayBottom: t.bottom };
   });
   assert.ok(fit.scrollW <= fit.innerW, 'no sideways scroll on a phone');
   assert.ok(fit.boardW >= 300, `board is a usable size (${fit.boardW})`);
   assert.ok(fit.trayBottom <= fit.innerH, 'board and tray fit on one phone screen');
+  assert.ok(fit.boardW >= fit.innerW - 40, `the board spans the phone screen (${fit.boardW} of ${fit.innerW})`);
+  assert.ok(fit.scrollH <= fit.innerH + 1, `the whole game fits one screen without scrolling (${fit.scrollH} > ${fit.innerH})`);
 
   // Tapping a swap button swaps, and does not start a drag or select the piece.
   const slot = await page.evaluate(() => window.__gr8.game.tray.findIndex(Boolean));
   await page.locator('.swapbtn').nth(slot).tap();
-  assert.equal(await page.locator('#s-swaps').textContent(), '2');
+  assert.equal(await page.locator('#lives').getAttribute('data-n'), '2');
   assert.equal(await page.evaluate(() => window.__gr8.ui.sel), -1);
   const sizes = await page.evaluate(() => [...document.querySelectorAll('.swapbtn')].map((b) => b.getBoundingClientRect().width));
   assert.ok(sizes.every((w) => w >= 30), 'swap buttons are big enough to tap');
@@ -199,7 +206,16 @@ async function phone(browser) {
   await page.evaluate(() => { const api = window.__gr8; for (let k = 0; k < 16; k++) { const h = api.hint(); api.place(h.i, h.r, h.c); } });
   await page.waitForTimeout(350);
   await page.screenshot({ path: resolve(shots, 'phone-light.png') });
-  await page.screenshot({ path: resolve(shots, 'phone-full.png'), fullPage: true });
+  // Straight after raw touch drags, a tap on Hint and on Menu must still register.
+  await page.locator('#btn-hint').tap();
+  assert.ok(await page.locator('.cell.hint').count() > 0, 'Hint responds to a tap after drags');
+  await page.locator('#btn-menu').tap();
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator('#overlay').isVisible(), true, 'Menu opens from a tap after drags');
+  await page.screenshot({ path: resolve(shots, 'phone-menu.png') });
+  await page.getByRole('button', { name: 'Close' }).tap();
+  assert.equal(await page.locator('#overlay').isVisible(), false, 'Menu closes');
+  assert.equal(page.url().startsWith('file:'), true, 'closing the menu did not follow a link underneath');
 
   const calls = await page.evaluate(() => ({ use: window.__useCalls.length, sample: window.__sampleCalls }));
   assert.equal(calls.sample, 0);

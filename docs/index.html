@@ -43,61 +43,80 @@ html, body { height: 100%; margin: 0; }
 body {
   background: var(--bg); color: var(--ink);
   font-family: var(--display); font-weight: 500; font-size: 16px; line-height: 1.45;
-  -webkit-text-size-adjust: 100%; overflow-x: hidden;
+  -webkit-text-size-adjust: 100%; overflow-x: hidden; overscroll-behavior: none;
 }
 h1, h2, p, dl, dd, ul { margin: 0; padding: 0; }
 a { color: inherit; }
 button { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
-.app { min-height: 100%; display: flex; flex-direction: column; gap: 14px; padding: 14px 16px 18px; max-width: 980px; margin: 0 auto; }
-.top { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
-.mark { font-weight: 800; font-size: 28px; letter-spacing: -0.02em; line-height: 1; }
+/* Mobile first: a slim top bar, a one-line score strip, the board as wide
+   as the screen, and the pieces at the bottom in thumb reach. Everything
+   else lives behind the Menu. Wide screens add a side column. */
+.app { min-height: 100%; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 8px; max-width: 980px; margin: 0 auto; }
+.top { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.mark { font-weight: 800; font-size: 22px; letter-spacing: -0.02em; line-height: 1; }
 .mark span { color: var(--accent); }
-.tag { font-family: var(--mono); font-size: 11.5px; color: var(--muted); margin-top: 4px; }
-.tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag { display: none; font-family: var(--mono); font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+.tools { display: flex; gap: 6px; }
 
 .pill {
   border: 1.5px solid var(--line); background: var(--panel); border-radius: 999px;
-  padding: 7px 14px; font-weight: 700; font-size: 13.5px; cursor: pointer; white-space: nowrap;
+  padding: 7px 14px; font-weight: 700; font-size: 13.5px; cursor: pointer; white-space: nowrap; touch-action: manipulation;
 }
 .pill:hover { border-color: var(--ink); }
 .pill.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .pill.primary:hover { filter: brightness(1.06); }
-.pill.big { padding: 11px 20px; font-size: 15.5px; }
+.pill.big { padding: 12px 20px; font-size: 15.5px; }
 .pill:disabled { opacity: 0.5; cursor: not-allowed; }
-.pill .n { display: none; }
-@media (max-width: 620px) {
-  .stats.five { gap: 4px; }
-  .stats.five .stat { padding: 5px 7px; }
-  .stats.five .val { font-size: 18px; }
-  .stats.five .lbl { font-size: 9.5px; letter-spacing: 0.04em; }
-  .tools { width: 100%; }
-  .tools .pill { padding: 6px 12px; font-size: 13px; }
-  .pill .w { display: none; }
-  .pill .n { display: inline; }
-}
+.pill.sw::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; border: 1.5px solid var(--muted); vertical-align: 0; }
+.pill.sw[aria-pressed="true"]::before { background: var(--accent); border-color: var(--accent); }
 
-.stage { flex: 1 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; }
-@media (min-width: 880px) { .stage { grid-template-columns: minmax(0, 1fr) 280px; } }
+.stage { flex: 1 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.side { display: none; }
 
-.play { --w: min(100%, 498px, max(258px, calc((100vh - 240px) / 1.344))); width: var(--w); margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
-@supports (height: 100dvh) { .play { --w: min(100%, 498px, max(258px, calc((100dvh - 240px) / 1.344))); } }
-@media (max-width: 620px) { .play { --w: min(100%, 498px, max(258px, calc((100dvh - 290px) / 1.344))); } }
+/* --gut is the width of the coordinate gutter; it is zero on phones. */
+.play { --gut: 0px; --w: min(100%, 498px, max(240px, calc((100vh - 232px) / 1.33))); width: var(--w); margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
+@supports (height: 100dvh) { .play { --w: min(100%, 498px, max(240px, calc((100dvh - 232px) / 1.33))); } }
 
-.stats { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding-left: 18px; }
-.stats.five { grid-template-columns: repeat(5, 1fr); }
-.stat { background: var(--panel); border: 1.5px solid var(--line); border-radius: 12px; padding: 6px 10px; display: flex; flex-direction: column; min-width: 0; }
+.hud { flex: none; display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; padding: 0 4px 0 calc(var(--gut) + 4px); }
+.hud-score { display: flex; flex-direction: column; min-width: 0; }
 .lbl { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-.val { font-weight: 800; font-size: 21px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.val { font-weight: 800; font-size: 34px; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .val.bump { animation: bump 0.3s ease-out; }
 @keyframes bump { 40% { transform: translateY(-3px); color: var(--accent); } }
+.hud-sub { font-family: var(--mono); font-size: 11.5px; color: var(--muted); margin-top: 3px; white-space: nowrap; }
+.hud-sub b { color: var(--ink); font-weight: 500; font-variant-numeric: tabular-nums; }
+.hud-sub span + span { margin-left: 10px; }
+.hud-right { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+.chip { font-family: var(--mono); font-size: 12px; background: var(--accent); color: var(--on-accent); border-radius: 999px; padding: 2px 10px; }
+.chip[hidden] { display: none; }
+.lives { display: flex; align-items: center; gap: 5px; font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lives i { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--coord); }
+.lives i.on { background: var(--accent); border-color: var(--accent); }
 
-.board-wrap { flex: none; display: grid; grid-template-columns: 18px minmax(0, 1fr); grid-template-rows: 15px auto; }
-.cols, .rowsl { display: grid; font-family: var(--mono); font-size: 10px; color: var(--coord); }
+@media (min-width: 621px) {
+  .app { gap: 14px; padding: 14px 16px 18px; }
+  .mark { font-size: 28px; }
+  .tag { display: block; }
+  .play { --gut: 18px; gap: 10px; --w: min(100%, 498px, max(258px, calc((100dvh - 262px) / 1.33))); }
+}
+@media (min-width: 880px) {
+  .stage { grid-template-columns: minmax(0, 1fr) 280px; align-items: start; }
+  .side { display: flex; }
+}
+
+.board-wrap { flex: none; display: grid; grid-template-columns: minmax(0, 1fr); margin-block: auto; }
+.corner, .cols, .rowsl { display: none; }
+@media (min-width: 621px) {
+  .board-wrap { grid-template-columns: 18px minmax(0, 1fr); grid-template-rows: 15px auto; }
+  .corner { display: block; }
+  .cols, .rowsl { display: grid; }
+}
+.cols, .rowsl { font-family: var(--mono); font-size: 10px; color: var(--coord); }
 .cols { grid-template-columns: repeat(8, 1fr); padding: 0 6px; text-align: center; }
 .rowsl { grid-template-rows: repeat(8, 1fr); padding: 6px 0; align-items: center; }
-.board { background: var(--board); border-radius: 16px; padding: 6px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.board { position: relative; background: var(--board); border-radius: 16px; padding: 6px; touch-action: none; user-select: none; -webkit-user-select: none; }
 .grid { display: grid; grid-template-columns: repeat(8, 1fr); }
 .cell { aspect-ratio: 1; border-radius: 24%; background: var(--cell); box-shadow: inset 0 0 0 2px var(--board); }
 .k1 { --k: var(--k1); } .k2 { --k: var(--k2); } .k3 { --k: var(--k3); } .k4 { --k: var(--k4); }
@@ -115,9 +134,9 @@ button { font: inherit; color: inherit; }
 @keyframes pulse { 50% { box-shadow: inset 0 0 0 2px var(--board), inset 0 0 0 5px var(--cream); } }
 @keyframes clr { 30% { transform: scale(1.08); filter: brightness(1.5); } 100% { transform: scale(0.2); opacity: 0; } }
 
-.tray { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding-left: 18px; }
+.tray { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding-left: var(--gut); }
 .slot {
-  position: relative; height: calc(var(--u) * 2.75 + 14px); min-height: 84px;
+  position: relative; height: calc(var(--u) * 2.6 + 12px); min-height: 84px;
   display: flex; align-items: center; justify-content: center;
   background: var(--panel); border: 1.5px solid var(--line); border-radius: 14px;
   cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; padding: 0;
@@ -149,10 +168,14 @@ button { font: inherit; color: inherit; }
 .piece.lift .b { box-shadow: inset 0 0 0 2px transparent; opacity: 0.92; }
 .float { position: fixed; left: 0; top: 0; z-index: 30; pointer-events: none; will-change: transform; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.3)); }
 
-.status { flex: none; min-height: 21px; padding-left: 18px; font-family: var(--mono); font-size: 12.5px; color: var(--muted); text-align: center; }
+.pop { position: absolute; z-index: 3; transform: translate(-50%, -50%); pointer-events: none; font-weight: 800; font-size: 20px; color: var(--cream); text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6); animation: pop 0.85s ease-out forwards; }
+.pop.hot { color: var(--k2); font-size: 26px; }
+@keyframes pop { 0% { opacity: 0; transform: translate(-50%, -30%) scale(0.7); } 18% { opacity: 1; transform: translate(-50%, -60%) scale(1.1); } 100% { opacity: 0; transform: translate(-50%, -190%) scale(1); } }
+
+.status { flex: none; min-height: 19px; padding-left: var(--gut); font-family: var(--mono); font-size: 12.5px; color: var(--muted); text-align: center; }
 .status b { color: var(--accent); font-weight: 500; }
 
-.side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.side { flex-direction: column; gap: 12px; min-width: 0; }
 .panel { flex: none; background: var(--panel); border: 1.5px solid var(--line); border-radius: 16px; padding: 14px 16px; }
 .panel h2, .card h3 { font-family: var(--mono); font-weight: 500; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
 .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
@@ -164,9 +187,8 @@ button { font: inherit; color: inherit; }
 .keys li { display: flex; align-items: center; gap: 4px; }
 .keys span { margin-left: 6px; color: var(--muted); }
 kbd { font-family: var(--mono); font-size: 11.5px; min-width: 24px; text-align: center; padding: 2px 6px; border: 1.5px solid var(--line); border-bottom-width: 3px; border-radius: 6px; background: var(--bg); }
-@media (hover: none) and (pointer: coarse) { .side .panel:nth-child(2) { display: none; } }
 
-.foot { flex: none; display: flex; justify-content: center; gap: 10px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.foot { flex: none; display: flex; justify-content: center; gap: 8px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
 
 .overlay { position: fixed; inset: 0; z-index: 20; background: color-mix(in srgb, var(--navy) 62%, transparent); display: flex; align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
 .overlay[hidden], .float[hidden] { display: none; }
@@ -176,6 +198,15 @@ kbd { font-family: var(--mono); font-size: 11.5px; min-width: 24px; text-align: 
 .card h2 span { color: var(--accent); }
 .card p { font-size: 14.5px; }
 .card .sub { color: var(--muted); font-size: 13.5px; }
+.card .sheet-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.card .sheet-actions .pill { text-align: center; }
+.card .links { font-family: var(--mono); font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 14px; }
+@media (max-width: 620px) {
+  .overlay { align-items: flex-end; padding: 0; }
+  .card { width: 100%; border-radius: 22px 22px 0 0; border-bottom: 0; padding: 20px 18px 22px; max-height: 92%; animation: sheet 0.22s ease-out; }
+  .card .actions .pill.big { flex: 1 1 auto; text-align: center; }
+}
+@keyframes sheet { from { transform: translateY(24px); opacity: 0; } }
 .modes { display: grid; gap: 8px; }
 .mode { text-align: left; border: 1.5px solid var(--line); border-radius: 14px; padding: 10px 14px; background: var(--bg); cursor: pointer; display: grid; gap: 2px; }
 .mode strong { font-weight: 800; }
@@ -203,21 +234,22 @@ kbd { font-family: var(--mono); font-size: 11.5px; min-width: 24px; text-align: 
     </div>
     <nav class="tools" aria-label="Game controls">
       <button type="button" class="pill primary" id="btn-hint" title="Show the solver's best move (H)">Hint</button>
-      <button type="button" class="pill" id="btn-new" aria-label="New game">New<span class="w"> game</span></button>
-      <button type="button" class="pill" id="btn-sound" aria-pressed="true">Sound on</button>
-      <button type="button" class="pill" id="btn-theme">Dark</button>
-      <button type="button" class="pill" id="btn-how" aria-label="How it works"><span class="w">How it works</span><span class="n">Info</span></button>
+      <button type="button" class="pill" id="btn-menu" aria-haspopup="dialog">Menu</button>
     </nav>
   </header>
 
   <main class="stage">
     <section class="play" id="play" aria-label="Game">
-      <div class="stats five">
-        <div class="stat"><span class="lbl">Score</span><span class="val" id="s-score">0</span></div>
-        <div class="stat"><span class="lbl">Best</span><span class="val" id="s-best">0</span></div>
-        <div class="stat" title="The solver playing the same pieces on its own board"><span class="lbl">Ghost</span><span class="val" id="s-ghost">0</span></div>
-        <div class="stat"><span class="lbl">Streak</span><span class="val" id="s-streak">0</span></div>
-        <div class="stat" title="Trade an offered piece for a new one"><span class="lbl">Swaps</span><span class="val" id="s-swaps">3</span></div>
+      <div class="hud">
+        <div class="hud-score">
+          <span class="lbl">Score</span>
+          <span class="val" id="s-score">0</span>
+          <span class="hud-sub"><span>Best <b id="s-best">0</b></span><span title="The solver playing the same pieces on its own board">Ghost <b id="s-ghost">0</b></span></span>
+        </div>
+        <div class="hud-right">
+          <span class="chip" id="s-streak" hidden>Streak</span>
+          <span class="lives" id="lives" data-n="3" title="Swaps left. A swap trades a piece for a new one."></span>
+        </div>
       </div>
       <div class="board-wrap">
         <div class="corner" aria-hidden="true"></div>
@@ -841,6 +873,33 @@ kbd { font-family: var(--mono); font-size: 11.5px; min-width: 24px; text-align: 
     timer: 0,
     newBest: false
   };
+  var lastTap = 0;
+  function onTap(node, fn) {
+    let down = null;
+    node.addEventListener("pointerdown", (ev) => {
+      down = ev.button > 0 ? null : { id: ev.pointerId, x: ev.clientX, y: ev.clientY };
+    });
+    node.addEventListener("pointerup", (ev) => {
+      const d = down;
+      down = null;
+      if (!d || d.id !== ev.pointerId || Math.hypot(ev.clientX - d.x, ev.clientY - d.y) > 12) return;
+      lastTap = Date.now();
+      fn(ev);
+    });
+    node.addEventListener("pointercancel", () => {
+      down = null;
+    });
+    node.addEventListener("click", (ev) => {
+      if (Date.now() - lastTap < 700) return;
+      fn(ev);
+    });
+  }
+  window.addEventListener("touchend", (ev) => {
+    if (Date.now() - lastTap < 80 && ev.cancelable) ev.preventDefault();
+  }, { passive: false });
+  window.addEventListener("click", (ev) => {
+    if (Date.now() - lastTap < 700 && ev.target.closest && ev.target.closest("a")) ev.preventDefault();
+  }, true);
   function buildBoard() {
     for (let i = 0; i < N; i++) {
       $("cols").append(el("span", "", COLS[i]));
@@ -952,8 +1011,15 @@ kbd { font-family: var(--mono); font-size: 11.5px; min-width: 24px; text-align: 
     }
     $("s-best").textContent = fmt(Math.max(savedBest(), g.me.score));
     $("s-ghost").textContent = fmt(g.ghost.shown);
-    $("s-streak").textContent = g.me.streak > 1 ? "\xD7" + g.me.streak : String(g.me.streak);
-    $("s-swaps").textContent = String(g.swaps);
+    const chip = $("s-streak");
+    chip.hidden = g.me.streak < 2;
+    chip.textContent = "Streak \xD7" + g.me.streak;
+    const lives = $("lives");
+    lives.textContent = "";
+    lives.append("Swaps");
+    for (let i = 0; i < MAX_SWAPS; i++) lives.append(el("i", i < g.swaps ? "on" : ""));
+    lives.dataset.n = g.swaps;
+    lives.setAttribute("aria-label", `${g.swaps} ${g.swaps === 1 ? "swap" : "swaps"} left`);
     $("f-mode").textContent = ui.daily ? "Classic, daily" : "Classic";
     $("f-seed").textContent = ui.daily ? String(g.seed) : g.seed.toString(16).toUpperCase().padStart(8, "0");
     $("f-round").textContent = String(g.round);
@@ -1008,6 +1074,8 @@ kbd { font-family: var(--mono); font-size: 11.5px; min-width: 24px; text-align: 
     }
     ui.hint = null;
     sound.place();
+    buzz(res.lines ? [12, 40, 18] : 8);
+    popScore(r, c, res.piece, res.gained, res.lines > 0);
     clearTimeout(ui.timer);
     if (res.lines) {
       sound.clear(res.lines, res.streak);
@@ -1044,6 +1112,19 @@ kbd { font-family: var(--mono); font-size: 11.5px; min-width: 24px; text-align: 
     renderStats(true);
     if (res.over) finish();
     return true;
+  }
+  function popScore(r, c, piece, gained, hot) {
+    const pop = el("span", "pop" + (hot ? " hot" : ""), "+" + gained);
+    pop.style.left = (c + piece.w / 2) / N * 100 + "%";
+    pop.style.top = (r + piece.h / 2) / N * 100 + "%";
+    boardEl.parentElement.append(pop);
+    setTimeout(() => pop.remove(), 900);
+  }
+  function buzz(ms) {
+    try {
+      if (navigator.vibrate) navigator.vibrate(ms);
+    } catch {
+    }
   }
   function doSwap(i) {
     const g = ui.game;
@@ -1147,7 +1228,6 @@ kbd { font-family: var(--mono); font-size: 11.5px; min-width: 24px; text-align: 
     ui.drag = { i, slot, piece: ui.game.tray[i], x0: ev.clientX, y0: ev.clientY, moved: false, touch: ev.pointerType !== "mouse", id: ev.pointerId, target: null, over: false };
   });
   var swapDown = null;
-  var swapAt = 0;
   trayEl.addEventListener("pointerdown", (ev) => {
     const sw = ev.target.closest(".swapbtn");
     swapDown = sw && !sw.disabled ? { i: Number(sw.dataset.swap), id: ev.pointerId } : null;
@@ -1158,13 +1238,13 @@ kbd { font-family: var(--mono); font-size: 11.5px; min-width: 24px; text-align: 
     if (!d || ev.pointerId !== d.id) return;
     const sw = ev.target.closest && ev.target.closest(".swapbtn");
     if (!sw || Number(sw.dataset.swap) !== d.i) return;
-    swapAt = Date.now();
+    lastTap = Date.now();
     sound.unlock();
     doSwap(d.i);
   });
   trayEl.addEventListener("click", (ev) => {
     const sw = ev.target.closest(".swapbtn");
-    if (!sw || sw.disabled || Date.now() - swapAt < 700) return;
+    if (!sw || sw.disabled || Date.now() - lastTap < 700) return;
     sound.unlock();
     doSwap(Number(sw.dataset.swap));
   });
@@ -1226,8 +1306,8 @@ kbd { font-family: var(--mono); font-size: 11.5px; min-width: 24px; text-align: 
     ui.kbd = false;
     showPreview(p, a.r, a.c);
   });
-  boardEl.addEventListener("click", (ev) => {
-    if (ui.sel < 0) return;
+  onTap(boardEl, (ev) => {
+    if (ui.sel < 0 || ui.drag) return;
     const p = ui.game.tray[ui.sel];
     if (!p) return;
     const a = anchorAt(p, ev.clientX, ev.clientY);
@@ -1300,13 +1380,13 @@ kbd { font-family: var(--mono); font-size: 11.5px; min-width: 24px; text-align: 
     overlayEl.hidden = true;
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   }
-  overlayEl.addEventListener("click", (ev) => {
+  onTap(overlayEl, (ev) => {
     if (ev.target === overlayEl && overlayEl.dataset.closable === "1") closeCard();
   });
   function button(label, cls, onClick) {
     const b = el("button", "pill " + cls, label);
     b.type = "button";
-    b.addEventListener("click", () => {
+    onTap(b, () => {
       sound.unlock();
       onClick();
     });
@@ -1322,30 +1402,79 @@ kbd { font-family: var(--mono); font-size: 11.5px; min-width: 24px; text-align: 
     const h = el("h2");
     h.id = "card-title";
     h.append("Gr", el("span", "", "8"), " Grid");
-    const sub = el("p", "sub", "Drag pieces onto the 8\xD78 board. Fill a row or a column to clear it. The game ends when no offered piece fits.");
-    const modes = el("div", "modes");
-    const classic = el("button", "mode");
-    classic.type = "button";
-    classic.setAttribute("aria-pressed", "true");
-    classic.append(el("strong", "", "Classic"), el("small", "", "Free. No Claude calls. A fair deal every round and a solver ghost to beat."));
-    const director = el("button", "mode");
-    director.type = "button";
-    director.disabled = true;
-    director.setAttribute("aria-pressed", "false");
-    director.append(el("strong", "", "Director"), el("small", "", "Claude reacts to how you play. Not in this build yet."));
-    modes.append(classic, director);
+    const sub = el("p", "", "Drag the pieces onto the board. Fill a row or a column to clear it. Three swaps keep you alive when nothing fits.");
     const actions = el("div", "actions");
     actions.append(
-      button("Play Classic", "primary big", () => {
+      button("Play", "primary big", () => {
         newGame(false);
         closeCard();
       }),
-      button("Play today\u2019s daily", "big", () => {
+      button("Today\u2019s daily", "big", () => {
         newGame(true);
         closeCard();
       })
     );
-    openCard([h, sub, modes, actions], false);
+    const note = el("p", "sub", "Classic mode. Free, with no Claude calls. Director mode, where Claude reacts to how you play, is being built.");
+    openCard([h, sub, actions, note], true);
+  }
+  function toggle(label, on2, onChange) {
+    const b = el("button", "pill sw big", label);
+    b.type = "button";
+    b.setAttribute("aria-pressed", String(on2));
+    onTap(b, () => {
+      const next = b.getAttribute("aria-pressed") !== "true";
+      b.setAttribute("aria-pressed", String(next));
+      onChange(next);
+    });
+    return b;
+  }
+  function showMenu() {
+    const g = ui.game;
+    const actions = el("div", "sheet-actions");
+    actions.append(
+      button("New game", "primary big", () => {
+        newGame(false);
+        closeCard();
+      }),
+      button("Today\u2019s daily", "big", () => {
+        newGame(true);
+        closeCard();
+      }),
+      toggle("Sound", sound.isOn(), (on2) => {
+        sound.setOn(on2);
+        store.set("sound", on2);
+        if (on2) {
+          sound.unlock();
+          sound.pick();
+        }
+      }),
+      toggle("Dark theme", currentTheme() === "dark", (on2) => {
+        const next = on2 ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", next);
+        store.set("theme", next);
+      }),
+      button("How it works", "big", showHow),
+      button("Close", "big", closeCard)
+    );
+    const rows = el("div", "rows");
+    rows.append(
+      row("Mode", ui.daily ? "Classic, daily" : "Classic"),
+      row("Seed", ui.daily ? String(g.seed) : g.seed.toString(16).toUpperCase().padStart(8, "0")),
+      row("Round", String(g.round)),
+      row("Lines cleared", String(g.me.lines)),
+      row("Best", fmt(Math.max(savedBest(), g.me.score)))
+    );
+    const links = el("p", "links");
+    const a1 = el("a", "", "Built by TR Solutions");
+    a1.href = "https://trsolutions.dev/";
+    const a2 = el("a", "", "Source on GitHub");
+    a2.href = "https://github.com/mrichardsJBOIT/gr8-grid";
+    for (const a of [a1, a2]) {
+      a.target = "_blank";
+      a.rel = "noopener";
+    }
+    links.append(a1, a2);
+    openCard([title("Menu"), actions, rows, links], true);
   }
   function row(label, value) {
     const d = el("div");
@@ -1400,6 +1529,7 @@ kbd { font-family: var(--mono); font-size: 11.5px; min-width: 24px; text-align: 
     add("Swaps", "You start with three swaps. Tap the round button on a piece to trade it for a new one. If no piece fits, a swap keeps the game alive, so they work like lives. Clearing three or more lines with one piece earns a swap back, up to three.");
     add("Ghost", "The same solver plays your pieces on its own hidden board. Its score is the number to beat. It skips a piece when the piece does not fit its board, and it has no swaps.");
     add("Daily", "The daily game uses the date as its seed, so everyone starts from the same pieces. Later sets can differ, because each set is checked against your own board.");
+    add("Keys", "1, 2 and 3 pick a piece. Arrows move it. Enter places it. S swaps it. H shows a hint. Esc puts it back.");
     add("Modes", "Classic is the only mode in this build. It makes no Claude calls and sends nothing anywhere. Director mode, where Claude reacts to how you play on your own Claude plan, is being built.");
     add("Your data", "Best scores and settings are kept in this browser only. Nothing else is stored.");
     const actions = el("div", "actions");
@@ -1411,32 +1541,14 @@ kbd { font-family: var(--mono); font-size: 11.5px; min-width: 24px; text-align: 
     if (attr === "dark" || attr === "light") return attr;
     return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   }
-  function syncButtons() {
-    $("btn-theme").textContent = currentTheme() === "dark" ? "Light" : "Dark";
-    $("btn-sound").textContent = sound.isOn() ? "Sound on" : "Sound off";
-    $("btn-sound").setAttribute("aria-pressed", String(sound.isOn()));
-  }
-  $("btn-theme").addEventListener("click", () => {
-    const next = currentTheme() === "dark" ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", next);
-    store.set("theme", next);
-    syncButtons();
-  });
-  $("btn-sound").addEventListener("click", () => {
-    sound.setOn(!sound.isOn());
-    store.set("sound", sound.isOn());
-    if (sound.isOn()) {
-      sound.unlock();
-      sound.pick();
-    }
-    syncButtons();
-  });
-  $("btn-hint").addEventListener("click", () => {
+  onTap($("btn-hint"), () => {
     sound.unlock();
     showHint();
   });
-  $("btn-new").addEventListener("click", showStart);
-  $("btn-how").addEventListener("click", showHow);
+  onTap($("btn-menu"), () => {
+    sound.unlock();
+    showMenu();
+  });
   store.load();
   var savedTheme = store.get("theme", null);
   if (savedTheme === "dark" || savedTheme === "light") document.documentElement.setAttribute("data-theme", savedTheme);
@@ -1447,7 +1559,6 @@ kbd { font-family: var(--mono); font-size: 11.5px; min-width: 24px; text-align: 
   measure();
   if (window.ResizeObserver) new ResizeObserver(measure).observe(boardEl);
   window.addEventListener("resize", measure);
-  syncButtons();
   showStart();
   window.__gr8 = {
     get game() {
